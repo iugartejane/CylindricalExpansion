@@ -1,0 +1,2407 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Expansión Cilíndrica</title>
+    <style>
+        /* ... Estilos básicos existentes ... */
+body { 
+        font-family: 'Inter', Arial, sans-serif; 
+        display: flex; 
+        background-color: #f7f9fc; 
+        color: #333; 
+        margin: 0; 
+        min-height: 100vh; 
+    }
+
+    #controls { 
+        width: 350px; 
+        padding: 20px; 
+        background-color: #ffffff; 
+        box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+        flex-shrink: 0;
+    }
+
+    #visualization { 
+        flex-grow: 1; 
+        padding: 20px; 
+        background-color: #ecf0f1;
+        min-width: 600px; 
+    }
+
+    #right-controls { 
+        width: 380px; 
+        padding: 20px;
+        background-color: #ffffff;
+        box-shadow: -2px 0 5px rgba(0, 0, 0, 0.1);
+        box-sizing: border-box;
+        flex-shrink: 0;
+        overflow-y: auto;
+    }
+
+    /* Contenedor para alinear botones y temperatura en la columna central */
+    .top-grid-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        background: #fff;
+        padding: 15px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        margin-bottom: 20px;
+    }
+
+    canvas { 
+        border: 2px solid #bdc3c7; 
+        display: block; 
+        width: 100%; /* Ajuste responsivo al contenedor */
+        height: auto;
+        background-color: #fff;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Ajustes de los controles de temperatura para que quepan en la rejilla */
+    .compact-control {
+        margin: 0;
+        padding: 0;
+        border: none;
+        background: transparent;
+    }
+    
+    .compact-control h3 { margin-top: 0; font-size: 1.1em; }
+
+    /* Estilo para la lista de elementos en la derecha */
+    #element-list {
+        list-style: none;
+        padding: 0;
+    }
+        .element-item { 
+            margin: 10px 0; 
+            padding: 10px; 
+            border-bottom: 1px dashed #ddd; 
+            cursor: pointer; 
+            border-radius: 4px;
+            background-color: #fefefe;
+            transition: background-color 0.2s;
+        }
+        .element-item:hover { background-color: #f9f9f9; }
+        .tolerance-group label, .tolerance-group input { 
+            display: inline-block; 
+            width: 45%; 
+            margin-right: 5px;
+            box-sizing: border-box;
+        }
+        input[type="number"] {
+            padding: 6px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            width: 100%;
+            margin-top: 4px;
+        }
+        .tolerance-group { margin-bottom: 10px; }
+        #view-selector button { 
+            padding: 8px 12px; 
+            margin: 0 4px 10px 0; 
+            cursor: pointer; 
+            border: none; 
+            border-radius: 6px;
+            background-color: #e4e6e9;
+            color: #34495e;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        #view-selector button:hover { background-color: #d8dbdf; }
+        #view-selector button.active { 
+            background-color: #3498db; 
+            color: white; 
+            box-shadow: 0 2px 4px rgba(52, 152, 219, 0.4);
+        }
+        #temp-control { margin-bottom: 15px; padding: 15px; border: 1px solid #ddd; border-radius: 8px; background-color: #f9f9f9; }
+        button {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 10px;
+        }
+        button:hover { background-color: #27ae60; }
+        select {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            width: 100%;
+            margin-top: 5px;
+            margin-bottom: 10px; /* Espacio extra */
+        }
+        /* Nuevo estilo para el cuadro de propiedades */
+        #material-props {
+            border: 1px solid #b3cddf;
+            background-color: #e6f0f7;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+        #material-props p {
+            margin: 3px 0;
+            line-height: 1.4;
+        }
+        /* Estilos para el Modal */
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.modal-content {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    width: 400px;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+}
+.material-group {
+    border-bottom: 1px solid #eee;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+}
+.material-group h4 { margin: 0 0 5px 0; color: #333; }
+.input-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    font-size: 13px;
+}
+.input-row label { width: 50%; }
+.input-row input { width: 40%; padding: 2px; }
+.modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 10px;
+    border-top: 1px solid #ccc;
+}
+.modal-actions button {
+    padding: 8px 12px;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+        #tableContainer table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 12px;
+    font-family: sans-serif;
+}
+#tableContainer th {
+    background-color: #f2f2f2;
+    position: sticky;
+    top: 0;
+    padding: 8px;
+    border: 1px solid #ddd;
+}
+#tableContainer td {
+    padding: 6px;
+    border: 1px solid #ddd;
+    text-align: center;
+}
+#tableContainer tr:nth-child(even) { background-color: #f9f9f9; }
+#tableContainer tr:hover { background-color: #f1f1f1; }
+    </style>
+</head>
+<body>
+    <div id="controls">
+        <h2 style="margin-top: 0;">⚙️ Entrada de Datos</h2>
+        <label>Definir de dentro a fuera.</label>
+        <hr style="border: 0; border-top: 1px solid #eee;">
+
+        <h3>Nuevo Elemento</h3>
+        <label for="material">Material:</label>
+        <select id="material" required onchange="updateMaterialProperties()">
+            <option value="Acero">Acero</option>
+            <option value="Aluminio">Aluminio</option>
+            <option value="Bronce">Bronce</option>
+        </select>
+        
+ <div id="material-props">
+            <p><strong>Propiedades de Acero:</strong></p>
+            <p>Mód. Young (E): 200 GPa</p>
+            <p>Coef. Poisson (ν): 0.3</p>
+            <p>Coef. Exp. (α): 1.20e-5 /°C</p>
+        </div>
+            <div style="margin-top: 10px;">
+    <button onclick="openMaterialEditor()" style="cursor:pointer; padding: 5px 10px; background: #555; color: white; border: none; border-radius: 4px;">
+        ⚙️ Configurar Materiales
+    </button>
+</div>
+
+<div id="material-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+        <h3>Editar Propiedades de Materiales</h3>
+        <small>Esta información queda guardada en la caché del navegador.</small>
+        <div id="material-editor-container">
+            </div>
+        <div class="modal-actions">
+            <button onclick="resetMaterialsToDefault()" style="background-color: #d9534f;">Restaurar Valores Originales</button>
+            <div style="flex-grow: 1;"></div>
+            <button onclick="closeMaterialEditor()" style="background-color: #777;">Cancelar</button>
+            <button onclick="saveMaterials()" style="background-color: #2ecc71;">Guardar Cambios</button>
+        </div>
+    </div>
+</div>
+        
+<h4 style="margin-top: 15px;">Diámetro Interno [mm]</h4>
+        
+<div style="display: flex; gap: 8px; align-items: stretch; height: 38px; margin-bottom: 10px;">
+    <input type="text" id="iso_di" placeholder="ISO (ej: H7)" 
+        style="width: 30%; border: 1px solid #3498db; border-radius: 5px; padding: 0 10px; box-sizing: border-box; font-size: 14px;">
+
+    <button onclick="calculateISO('di')" 
+        style="flex: 1; background: #3498db; color: white; border: none; cursor: pointer; border-radius: 5px; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 0px; box-sizing: border-box;">
+        Apl. Ajuste
+    </button>
+    
+    <button onclick="openTableModal()" 
+        style="flex: 1; background: #2c3e50; color: white; border: none; cursor: pointer; border-radius: 5px; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 0px; box-sizing: border-box;">
+        📊 Ver ISO
+    </button>
+</div>
+<div class="tolerance-group">
+    <input type="number" id="di" value="20" step="0.01">
+    <input type="number" id="tol_di_plus" value="0.000" step="0.001">
+    <input type="number" id="tol_di_minus" value="0.000" step="0.001">
+</div>
+
+<h4 style="margin-top: 15px;">Diámetro Externo [mm]</h4>
+<div style="display: flex; gap: 8px; align-items: stretch; height: 38px; margin-bottom: 10px;">
+    <input type="text" id="iso_de" placeholder="ISO (ej: g6)" 
+        style="width: 30%; border: 1px solid #e67e22; border-radius: 5px; padding: 0 10px; box-sizing: border-box; font-size: 14px;">
+
+    <button onclick="calculateISOShaft('de')" 
+        style="flex: 1; background: #e67e22; color: white; border: none; cursor: pointer; border-radius: 5px; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 5px; box-sizing: border-box;">
+        Apl. Ajuste
+    </button>
+    
+    <button onclick="openTableModal()" 
+        style="flex: 1; background: #2c3e50; color: white; border: none; cursor: pointer; border-radius: 5px; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 5px; box-sizing: border-box;">
+        📊 Ver ISO
+    </button>
+</div>
+<div class="tolerance-group">
+    <input type="number" id="de" value="30" step="0.01">
+    <input type="number" id="tol_de_plus" value="0.000" step="0.001">
+    <input type="number" id="tol_de_minus" value="0.000" step="0.001">
+</div>
+
+
+<div id="isoModal" style="display:none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); overflow: auto;">
+    <div style="background-color: white; margin: 5% auto; padding: 20px; width: 90%; max-width: 1200px; border-radius: 8px; position: relative;">
+        <span onclick="closeTableModal()" style="position: absolute; right: 20px; top: 10px; font-size: 28px; font-weight: bold; cursor: pointer;">&times;</span>
+        
+        <h2>Tablas de Referencia ISO</h2>
+        
+        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+            <button onclick="showTable('it')" id="btn-it" style="padding: 8px 15px; cursor: pointer;">Amplitud Según Calidad</button>
+            <button onclick="showTable('hole')" id="btn-hole" style="padding: 8px 15px; cursor: pointer;">Desviación Agujeros</button>
+            <button onclick="showTable('shaft')" id="btn-shaft" style="padding: 8px 15px; cursor: pointer;">Desviación Ejes</button>
+        </div>
+
+        <div id="tableContainer" style="overflow-x: auto; max-height: 60vh; border: 1px solid #ddd;">
+            </div>
+    </div>
+</div>
+        <button onclick="addElement()" style="width: 100%; margin-top: 20px;">+ Añadir Cilindro</button>
+        
+
+    </div>
+
+    <div id="visualization">
+        <h2 style="margin-top: 0;">📊 Análisis de Tolerancias y Deformación</h2>
+        
+        <div class="top-grid-container">
+            <div>
+                <h3 style="margin-top:0">Vistas</h3>
+                <div id="view-selector">
+                    <button id="btn-resumen" class="active" onclick="setViewMode('resumen')">Resumen</button>
+                    <button id="btn-nominal" onclick="setViewMode('nominal')">Nominal</button>
+                    <button id="btn-apriete" onclick="setViewMode('apriete')">Máx. Apriete</button>
+                    <button id="btn-holgura" onclick="setViewMode('holgura')">Máx. Holgura</button>
+                </div>
+                <div style="margin-top: 10px;">
+                    <label>Escala tolerancias: </label>
+                    <input type="number" id="multtol" value="100" style="width: 60px; padding: 4px;">
+                </div>
+            </div>
+
+            <div class="compact-control">
+        <h3>🌡️ Parámetros</h3>
+        
+        <label>Temp. Operación: </label><input type="number" id="current_temp" value="20" min="-50" max="300" step="0.1"
+                   oninput="temp_slider.value=this.value; drawVisualization()"
+                   style="width: 40px; padding: 3px; border: 1px solid #ccc; border-radius: 4px;">ºC
+        
+        <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px;">
+            <input type="range" id="temp_slider" value="20" min="-50" max="300" step="1" 
+                   oninput="current_temp.value=this.value; drawVisualization()" 
+                   style="flex-grow: 1;">
+    
+            
+        </div>
+    
+        <div style="margin-top: 15px;">
+            <label style="display: flex; align-items: center; cursor: pointer;">
+                <input type="checkbox" id="enable_interference" onchange="drawVisualization()" style="width: 20px; height: 20px; margin-right: 10px;">
+                <b style="margin-right: 10px;">Activar Equilibrio Mecánico</b><button onclick="v.showModal()">?</button>
+
+<dialog id="v">
+  <p>Con el Equilibrio Mecánico activado, las interferencias se resuelven en busca de la presión en el contacto y de la deformación de los cilindros. <a href="https://www.youtube.com/watch?v=7Ob9JzYPIjc" target="_blank">Ver vídeo.</a></p>
+  <button onclick="v.close()">Cerrar</button>
+</dialog>
+            </label>
+        </div>
+    </div>
+        </div>
+
+        <canvas id="tolerance-canvas" width="1245" height="700"></canvas>
+    </div>
+    
+    <div id="right-controls">
+        <h2 style="margin-top: 0;">📦 Elementos</h2>
+        <p style="font-size: 0.9em; color: #666;">Haz clic en un elemento para editarlo o eliminarlo.</p>
+        <hr style="border: 0; border-top: 1px solid #eee;">
+        <ul id="element-list">
+            </ul>  
+                <hr style="border: 0; border-top: 1px solid #eee; margin-top: 20px;">
+        <div style="margin-bottom: 15px; background: #f1f3f5; padding: 10px; border-radius: 4px; border: 1px solid #dee2e6;">
+    <label for="report_title" style="display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px;">Título del Informe:</label>
+    <input type="text" id="report_title" placeholder="Informe de Ajustes Cilíndricos a XºC" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+</div>
+        <button onclick="exportResultsAsImage()" style="background: #34495e; width: 100%;">📥 Exportar PNG</button>
+        <button onclick="document.getElementById('importFile').click()" style="background: #8e44ad; width: 100%;bottom-margin: 20px;">📂 Importar PNG</button>
+        <input type="file" id="importFile" style="display:none;" accept="image/png" onchange="importConfigFromImage(event)">
+        <small> El propio PNG contiene la información de los cilindros y de la simulación. <br>Sirve como resumen y como guardado.</small>
+    </div>
+
+    <div id="material-modal" class="modal-overlay" style="display: none;">
+        </div>
+    
+
+</body>
+    <script>
+        document.body.style.zoom = "90%"
+        // --- ESTADO DE TRANSFORMACIÓN GLOBAL ---
+        let scale = 1.0;
+        let panX = 0;
+        let panY = 0;
+        // ---------------------------------------
+       let editingIndex = null; // Guardará el índice del elemento que estamos editando
+        
+const canvas = document.getElementById('tolerance-canvas');
+const ctx = canvas.getContext('2d');
+const center = { x: canvas.width / 2, y: canvas.height / 2 };
+
+// --- DATOS DE TABLAS ISO (TEXTO RAW) ---
+const IT_CSV = `d_range;IT01;IT0;IT1;IT2;IT3;IT4;IT5;IT6;IT7;IT8;IT9;IT10;IT11;IT12;IT13;IT14;IT15;IT16
+0-3;0.3;0.5;0.8;1.2;2;3;4;6;10;14;25;40;60;100;140;250;400;600
+3-6;0.4;0.6;1;1.5;2.5;4;5;8;12;18;30;48;75;120;180;300;480;750
+6-10;0.4;0.6;1;1.5;2.5;4;6;9;15;22;36;58;90;150;220;360;580;900
+10-18;0.5;0.8;1.2;2;3;5;8;11;18;27;43;70;110;180;270;430;700;1100
+18-30;0.6;1;1.5;2.5;4;6;9;13;21;33;52;84;130;210;330;520;840;1300
+30-50;0.6;1;1.5;2.5;4;7;11;16;25;39;62;100;160;250;390;620;1000;1600
+50-80;0.8;1.2;2;3;5;8;13;19;30;46;74;120;190;300;460;740;1200;1900
+80-120;1;1.5;2.5;4;6;10;15;22;35;54;87;140;220;350;540;870;1400;2200
+120-180;1.2;2;3.5;5;8;12;18;25;40;63;100;160;250;400;630;1000;1600;2500
+180-250;2;3;4.5;7;10;14;20;29;46;72;115;185;290;460;720;1150;1850;2900
+250-315;2.5;4;6;8;12;16;23;32;52;81;130;210;320;520;810;1300;2100;3200
+315-400;3;5;7;9;13;18;25;36;57;89;140;230;360;570;890;1400;2300;3600
+400-500;4;6;8;10;15;20;27;40;63;97;155;250;400;630;970;1550;2500;4000`;
+
+const HOLE_DEVIATION_CSV = `A;B;C;CD;D;E;EF;F;FG;G;H;Js;J;J;J;K;K;K;K;M;M;M;M;M;N;N;N;N;N;P;P;P;P;R;R;R;R;S;S;S;S;T;T;T;T;U;U;U;U;V;V;V;V;X;X;X;X;Y;Y;Y;Z;Z;Z;ZA;ZA;ZB;ZC
+-;-;-;-;-;-;-;-;-;-;-;-;6;7;8;5;6;7;8;5;6;7;8;>=9;5;6;7;8;>=9;5;6;7;>=8;5;6;7;>=8;5;6;7;>=8;5;6;7;>=8;5;6;7;>=8;5;6;7;>=8;5;6;7;>=8;6;7;>=8;6;7;>=8;7;>=8;>=8;>=8
+270;140;60;34;20;14;10;6;4;2;0;0;2;4;6;0;0;0;0;-2;-2;-2;-2;-2;-4;-4;-4;-4;-6;-6;-6;;;-10;-10;-10;-10;-14;-14;-14;-14;-;-;-;-;-18;-18;-18;-18;-;-;-;-;-20;-20;-20;-20;-;-;-;-26;-26;-32;-32;-32;-40;-60
+270;140;70;46;30;20;14;10;6;4;0;0;5;6;10;0;2;3;5;-3;-1;0;2;-4;-7;-5;-4;-2;0;-11;-9;-8;-12;-14;-12;-11;-15;-18;-16;-15;-19;-;-;-;-;-22;-20;-19;-23;-;-;-;-;-27;-25;-24;-28;-;-;-;-32;-31;-35;-38;-42;-50;-80
+280;150;80;56;40;25;18;13;8;5;0;0;5;8;12;1;2;5;6;-4;-3;0;1;-6;-8;-7;-4;-3;0;-13;-12;-9;-15;-17;-16;-13;-19;-21;-20;-17;-23;-;-;-;-;-26;-25;-22;-28;-;-;-;-;-32;-31;-28;-34;-;-;-;-39;-36;-42;-46;-52;-67;-97
+290;150;95;-;50;32;-;16;-;6;0;0;6;10;15;2;2;6;8;-4;-4;0;2;-7;-9;-9;-5;-3;0;-15;-15;-11;-18;-20;-20;-16;-23;-25;-25;-21;-28;-;-;-;-;-30;-30;-26;-33;-;-;-;-;-37;-37;-33;-40;-;-;-;-47;-43;-50;-57;-64;-90;-130
+290;150;95;-;50;32;-;16;-;6;0;0;6;10;15;2;2;6;8;-4;-4;0;2;-7;-9;-9;-5;-3;0;-15;-15;-11;-18;-20;-20;-16;-23;-25;-25;-21;-28;-;-;-;-;-30;-30;-26;-33;-36;-36;-32;-39;-42;-42;-38;-45;-;-;-;-57;-53;-60;-70;-77;-108;-150
+300;160;110;-;65;40;-;20;-;7;0;0;8;12;20;1;2;6;10;-5;-4;0;4;-8;-12;-11;-7;-3;0;-19;-18;-14;-22;-25;-24;-20;-28;-32;-31;-27;-35;-;-;-;-;-38;-37;-33;-41;-44;-43;-39;-47;-51;-50;-46;-54;-59;-55;-63;-69;-65;-73;-90;-98;-136;-188
+300;160;110;-;65;40;-;20;-;7;0;0;8;12;20;1;2;6;10;-5;-4;0;4;-8;-12;-11;-7;-3;0;-19;-18;-14;-22;-25;-24;-20;-28;-32;-31;-27;-35;-38;-37;-33;-41;-45;-44;-40;-48;-52;-51;-47;-55;-61;-60;-56;-64;-71;-67;-75;-84;-80;-88;-110;-118;-160;-218
+310;170;120;-;80;50;-;25;-;9;0;0;10;14;24;2;3;7;12;-5;-4;0;5;-9;-13;-12;-8;-3;0;-22;-21;-17;-26;-30;-29;-25;-34;-39;-38;-34;-43;-44;-43;-39;-48;-56;-55;-51;-60;-64;-63;-59;-68;-76;-75;-70;-80;-89;-85;-94;-107;-103;-112;-139;-148;-200;-274
+320;180;130;-;80;50;-;25;-;9;0;0;10;14;24;2;3;7;12;-5;-4;0;5;-9;-13;-12;-8;-3;0;-22;-21;-17;-26;-30;-29;-25;-34;-39;-38;-34;-43;-50;-49;-45;-54;-66;-65;-61;-70;-77;-76;-72;-81;-93;-92;-88;-97;-109;-105;-114;-131;-127;-136;-171;-180;-242;-325
+340;190;140;-;100;60;-;30;-;10;0;0;13;18;28;3;4;9;14;-6;-5;0;5;-11;-15;-14;-9;-4;0;-27;-26;-21;-32;-36;-35;-30;-41;-48;-47;-42;-53;-61;-60;-55;-66;-82;-81;-76;-87;-97;-96;-91;-102;-117;-116;-111;-122;-138;-133;-144;-166;-161;-172;-215;-226;-300;-405
+360;200;150;-;100;60;-;30;-;10;0;0;13;18;28;3;4;9;14;-6;-5;0;5;-11;-15;-14;-9;-4;0;-27;-26;-21;-32;-38;-37;-32;-43;-54;-53;-48;-59;-70;-69;-64;-75;-97;-96;-91;-102;-115;-114;-109;-120;-141;-140;-135;-146;-168;-163;-174;-204;-199;-210;-263;-274;-360;-480
+380;220;170;-;120;72;-;36;-;12;0;0;16;22;34;2;4;10;16;-8;-6;0;6;-13;-18;-16;-10;-4;0;-32;-30;-24;-37;-46;-44;-38;-51;-66;-64;-58;-71;-86;-84;-78;-91;-119;-117;-111;-124;-141;-139;-133;-146;-173;-171;-165;-178;-207;-201;-214;-251;-245;-258;-322;-335;-445;-585
+410;240;180;-;120;72;-;36;-;12;0;0;16;22;34;2;4;10;16;-8;-6;0;6;-13;-18;-16;-10;-4;0;-32;-30;-24;-37;-49;-47;-41;-54;-74;-72;-66;-79;-99;-97;-91;-104;-139;-137;-131;-144;-167;-165;-159;-172;-205;-203;-197;-210;-247;-241;-254;-303;-297;-310;-387;-400;-525;-690
+460;260;200;-;145;85;-;43;-;14;0;0;18;26;41;3;4;12;20;-9;-8;0;8;-15;-21;-20;-12;-4;0;-37;-36;-28;-43;-57;-56;-48;-63;-86;-85;-77;-92;-116;-115;-107;-122;-164;-163;-155;-170;-196;-195;-187;-202;-242;-241;-233;-248;-293;-285;-300;-358;-350;-365;-455;-470;-620;-800
+520;280;210;-;145;85;-;43;-;14;0;0;18;26;41;3;4;12;20;-9;-8;0;8;-15;-21;-20;-12;-4;0;-37;-36;-28;-43;-59;-58;-50;-65;-94;-93;-85;-100;-128;-127;-119;-134;-184;-183;-175;-190;-222;-221;-213;-228;-274;-273;-265;-280;-333;-325;-340;-408;-400;-415;-520;-535;-700;-900
+580;310;230;-;145;85;-;43;-;14;0;0;18;26;41;3;4;12;20;-9;-8;0;8;-15;-21;-20;-12;-4;0;-37;-36;-28;-43;-62;-61;-53;-68;-102;-101;-93;-108;-140;-139;-131;-146;-204;-203;-195;-210;-246;-245;-237;-252;-304;-303;-295;-310;-373;-365;-380;-458;-450;-465;-585;-600;-780;-1000
+660;340;240;-;170;100;-;50;-;15;0;0;22;30;47;2;5;13;22;-11;-8;0;9;-17;-25;-22;-14;-5;0;-44;-41;-33;-50;-71;-68;-60;-77;-116;-113;-105;-122;-160;-157;-149;-166;-230;-227;-219;-236;-278;-275;-267;-284;-344;-341;-333;-350;-416;-408;-425;-511;-503;-520;-653;-670;-880;-1150
+740;380;260;-;170;100;-;50;-;15;0;0;22;30;47;2;5;13;22;-11;-8;0;9;-17;-25;-22;-14;-5;0;-44;-41;-33;-50;-74;-71;-63;-80;-124;-121;-113;-130;-174;-171;-163;-180;-252;-249;-241;-258;-304;-301;-293;-310;-379;-376;-368;-385;-461;-453;-470;-566;-558;-575;-723;-740;-960;-1250
+820;420;280;-;190;110;-;56;-;17;0;0;22;30;47;2;5;13;22;-11;-8;0;9;-17;-25;-22;-14;-5;0;-44;-41;-33;-50;-78;-75;-67;-84;-134;-131;-123;-140;-190;-187;-179;-196;-278;-275;-267;-284;-334;-331;-323;-340;-419;-416;-408;-425;-511;-503;-520;-631;-623;-640;-803;-820;-1050;-1350
+920;480;300;-;190;110;-;56;-;17;0;0;25;36;55;3;5;16;25;-13;-9;0;9;-20;-27;-25;-14;-5;0;-49;-47;-36;-56;-87;-85;-74;-94;-151;-149;-138;-158;-211;-209;-198;-218;-308;-306;-295;-315;-378;-376;-365;-385;-468;-466;-455;-475;-571;-560;-580;-701;-690;-710;-900;-920;-1200;-1550
+1050;540;330;-;210;125;-;62;-;18;0;0;25;36;55;3;5;16;25;-13;-9;0;9;-20;-27;-25;-14;-5;0;-49;-47;-36;-56;-91;-89;-78;-98;-163;-161;-150;-170;-233;-231;-220;-240;-343;-341;-330;-350;-418;-416;-405;-425;-518;-516;-505;-525;-641;-630;-650;-781;-770;-790;-980;-1000;-1300;-1700
+1200;600;360;-;210;125;-;62;-;18;0;0;29;39;60;3;7;17;28;-14;-10;0;11;-21;-30;-26;-16;-5;0;-55;-51;-41;-62;-101;-97;-87;-108;-183;-179;-169;-190;-261;-257;-247;-268;-383;-379;-369;-390;-468;-464;-454;-475;-583;-579;-569;-590;-719;-709;-730;-889;-879;-900;-1129;-1150;-1500;-1900
+1350;680;400;-;230;135;-;68;-;20;0;0;29;39;60;3;7;17;28;-14;-10;0;11;-21;-30;-26;-16;-5;0;-55;-51;-41;-62;-107;-103;-93;-114;-201;-197;-187;-208;-287;-283;-273;-294;-428;-424;-414;-435;-523;-519;-509;-530;-653;-649;-639;-660;-809;-799;-820;-989;-979;-1000;-1279;-1300;-1650;-2100
+1500;760;440;-;230;135;-;68;-;20;0;0;33;43;66;2;8;18;29;-16;-10;0;11;-23;-33;-27;-17;-6;0;-61;-55;-45;-68;-119;-113;-103;-126;-225;-219;-209;-232;-323;-317;-307;-330;-483;-477;-467;-490;-588;-582;-572;-595;-733;-727;-717;-740;-907;-897;-920;-1087;-1077;-1100;-1427;-1450;-1850;-2400
+1650;840;480;-;230;135;-;68;-;20;0;0;33;43;66;2;8;18;29;-16;-10;0;11;-23;-33;-27;-17;-6;0;-61;-55;-45;-68;-125;-119;-109;-132;-245;-239;-229;-252;-353;-347;-337;-360;-533;-527;-517;-540;-653;-647;-637;-660;-813;-807;-797;-820;-987;-977;-1000;-1237;-1227;-1250;-1577;-1600;-2100;-2600`;
+
+const SHAFT_DEVIATION_CSV = `a;b;c;cd;d;e;ef;f;fg;g;h;j;j;j;k;k;m;n;p;r;s;t;u;v;x;y;z;za;zb;zc
+;;;;;;;;;;;5-6;7;8;<=4 o >=7;<4 o >7;;;;;;;;;;;;;;
+-270;-140;-60;-34;-20;-14;-10;-6;-4;-2;0;-2;-4;-6;0;0;2;4;6;10;14;-;18;-;20;-;26;32;40;60
+-270;-140;-70;-46;-30;-20;-14;-10;-6;-4;0;-2;-4;-;1;0;4;8;12;15;19;-;23;-;28;-;35;42;50;80
+-280;-150;-80;-56;-40;-25;-18;-13;-8;-5;0;-2;-5;-;1;0;6;10;15;19;23;-;28;-;34;-;42;52;67;97
+-290;-150;-95;-;-50;-32;-;-16;-;-6;0;-3;-6;-;1;0;7;12;18;23;28;-;33;-;40;-;50;64;90;130
+-290;-150;-95;-;-50;-32;-;-15;-;-6;0;-3;-6;-;1;0;7;12;18;23;28;-;33;39;45;-;60;77;108;150
+-300;-160;-110;-;-65;-40;-;-20;-;-7;0;-4;-8;-;2;0;8;15;22;28;35;-;41;47;54;63;73;98;136;188
+-300;-160;-110;-;-65;-40;-;-19;-;-7;0;-4;-8;-;2;0;8;15;22;28;35;41;48;55;64;75;88;118;160;218
+-310;-170;-120;-;-80;-50;-;-25;-;-9;0;-5;-10;-;2;0;9;17;26;34;43;48;60;68;80;94;112;148;200;274
+-320;-180;-130;-;-80;-50;-;-25;-;-9;0;-5;-10;-;2;0;9;17;26;34;43;54;70;81;97;114;136;180;242;325
+-340;-190;-140;-;-100;-60;-;-30;-;-10;0;-7;-12;-;2;0;11;20;32;41;53;66;87;102;122;144;172;226;300;405
+-360;-200;-150;-;-100;-60;-;-30;-;-10;0;-7;-12;-;2;0;11;20;32;43;59;75;102;120;146;174;210;274;360;480
+-380;-220;-170;-;-120;-72;-;-36;-;-12;0;-9;-15;-;3;0;13;23;37;51;71;91;124;146;178;214;258;335;445;585
+-410;-240;-180;-;-120;-72;-;-36;-;-12;0;-9;-15;-;3;0;13;23;37;54;79;104;144;172;210;254;310;400;525;690
+-460;-260;-200;-;-145;-85;-;-43;-;-14;0;-11;-18;-;3;0;15;27;43;63;92;122;170;202;248;300;365;470;620;800
+-520;-280;-210;-;-145;-85;-;-43;-;-14;0;-11;-18;-;3;0;15;27;43;65;100;134;190;228;280;340;415;535;700;900
+-580;-310;-230;-;-145;-85;-;-43;-;-14;0;-11;-18;-;3;0;15;27;43;68;108;146;210;252;310;380;465;600;780;1000
+-660;-340;-240;-;-170;-100;-;-50;-;-15;0;-13;-21;-;4;0;17;31;50;77;122;166;236;284;350;425;520;670;880;1150
+-740;-380;-260;-;-170;-100;-;-50;-;-15;0;-13;-21;-;4;0;17;31;50;80;130;180;258;310;385;470;575;740;960;1250
+-820;-420;-280;-;-170;-100;-;-50;-;-15;0;-13;-21;-;4;0;17;31;50;84;140;196;284;340;425;520;640;820;1050;1350
+-920;-460;-300;-;-190;-110;-;-56;-;-17;0;-16;-26;-;4;0;20;34;56;94;158;218;315;385;475;580;710;920;1200;1550
+-1050;-540;-330;-;-190;-110;-;-56;-;-17;0;-16;-26;-;4;0;20;34;56;98;170;240;350;425;525;650;790;1000;1300;1700
+-1200;-600;-360;-;-210;-125;-;-62;-;-18;0;-18;-28;-;4;0;21;37;62;108;190;268;390;475;590;730;900;1150;1500;1900
+-1350;-680;-400;-;-210;-125;-;-62;-;-18;0;-18;-28;-;4;0;21;37;62;114;208;294;435;530;660;820;1000;1300;1650;2100
+-1500;-760;-440;-;-230;-135;-;-68;-;-20;0;-20;-32;-;5;0;23;40;68;126;232;330;490;595;740;920;1100;1450;1850;2400
+-1650;-840;-480;-;-230;-135;-;-68;-;-20;0;-20;-32;-;5;0;23;40;68;132;252;360;540;660;820;1000;1250;1600;2100;2600`;
+function openTableModal() {
+    document.getElementById('isoModal').style.display = "block";
+    showTable('it'); // Mostrar IT por defecto
+}
+
+function closeTableModal() {
+    document.getElementById('isoModal').style.display = "none";
+}
+
+function showTable(type) {
+    let csvData = "";
+    let title = "";
+    let injectRanges = false;
+    
+    if (type === 'it') {
+        csvData = IT_CSV;
+        title = "Valores de Tolerancia Fundamental (IT) [µm]";
+    } else if (type === 'hole') {
+        csvData = HOLE_DEVIATION_CSV;
+        title = "Desviaciones Fundamentales Agujeros (A-ZC) [µm]";
+        injectRanges = true; // <--- Activamos la inyección para agujeros
+    } else if (type === 'shaft') {
+        csvData = SHAFT_DEVIATION_CSV;
+        title = "Desviaciones Fundamentales Ejes (a-zc) [µm]";
+         injectRanges = true;
+        // El CSV de ejes ya trae su propia columna de rangos, así que no inyectamos.
+    }
+
+    const container = document.getElementById('tableContainer');
+    container.innerHTML = `<h3 style="padding:10px">${title}</h3>` + csvToHtml(csvData, injectRanges);
+}
+
+function csvToHtml(csv, injectRanges) {
+    const rows = csv.trim().split('\n');
+    let html = '<table><thead>';
+    
+    rows.forEach((row, index) => {
+        const columns = row.split(';');
+        
+        if (index === 2) {
+            html += '</thead><tbody>';
+        }
+
+        html += '<tr>';
+
+        // --- INYECCIÓN DE COLUMNA DE RANGOS ---
+        if (injectRanges) {
+            if (index === 0) {
+                html += '<th>Ø Rango</th>'; // Cabecera letra
+            } else if (index === 1) {
+                html += '<th>Calidad</th>'; // Cabecera calidad
+            } else {
+                // Usamos el array ranges que ya tienes en tu código
+                const r = ranges[index - 2];
+                
+                const rangeText = r ? `${r.min}-${r.max}` : '-';
+                html += `<td style="background:#f9f9f9; font-weight:bold">${rangeText}</td>`;
+            }
+        }
+
+        columns.forEach(col => {
+            if (index < 2) { 
+                html += `<th>${col || ''}</th>`;
+            } else {
+                html += `<td>${col || '-'}</td>`;
+            }
+        });
+        html += '</tr>';
+    });
+    
+    html += '</tbody></table>';
+    return html;
+}
+// Cerrar modal si se hace clic fuera de la caja blanca
+window.onclick = function(event) {
+    const modal = document.getElementById('isoModal');
+    if (event.target == modal) modal.style.display = "none";
+}
+// Variables globales para almacenar tablas procesadas
+let IT_TABLE = [];
+let HOLE_DEV_TABLE = [];
+let HOLE_DEV_HEADERS = [];
+let SHAFT_DEV_TABLE = [];
+let SHAFT_DEV_HEADERS = [];
+let ranges = [];
+// Inicializar al cargar
+window.addEventListener('load', () => {
+    parseISOTables();
+});
+// --- FUNCIONES DE PARSEO Y CÁLCULO ISO ---
+
+function parseISOTables() {
+    // 1. Parsear IT Table
+    const itLines = IT_CSV.split('\n');
+    const itHeaders = itLines[0].split(';');
+    for (let i = 1; i < itLines.length; i++) {
+        const parts = itLines[i].split(';');
+        const range = parts[0].split(/[-<]/).map(x => parseFloat(x.replace('d', '')));
+        // Corrección para formato "3<d<=6" que viene en tu ejemplo vs "3-6" del CSV simple
+        // Tu ejemplo tiene "3<d<=6", mi CSV simplificado "3-6". Asumimos rango [min, max]
+        // Si usaste el texto exacto del prompt, ajustamos el parser:
+        // El prompt usa "3<d<=6". Extraemos números:
+        const nums = parts[0].match(/(\d+)/g).map(Number);
+        const minD = nums.length === 1 ? 0 : nums[0];
+        const maxD = nums.length === 1 ? nums[0] : nums[1];
+
+        const row = { min: minD, max: maxD, values: {} };
+        for (let j = 1; j < parts.length; j++) {
+            row.values[itHeaders[j]] = parseFloat(parts[j]);
+        }
+        IT_TABLE.push(row);
+    }
+
+    // 2. Parsear Hole Deviation Table (Cabecera de 2 filas)
+    const devLines = HOLE_DEVIATION_CSV.split('\n');
+    const letters = devLines[0].split(';');
+    const qualities = devLines[1].split(';'); 
+    
+    for (let j = 0; j < letters.length; j++) {
+        HOLE_DEV_HEADERS.push({
+            index: j,
+            letter: letters[j],
+            qualityConstraint: qualities[j]
+        });
+    }
+
+    // Definimos los rangos manualmente para las filas de datos 
+    // (Ya que el CSV raw que manejamos a veces no trae la primera columna de rango)
+ranges = [
+    {min:0, max:3}, {min:3, max:6}, {min:6, max:10}, 
+    {min:10, max:14}, {min:14, max:18}, // Doble fila 10-18
+    {min:18, max:24}, {min:24, max:30}, // Doble fila 18-30
+    {min:30, max:40}, {min:40, max:50}, // El CSV separa 30-50 en dos a veces
+    {min:50, max:65}, {min:65, max:80},
+    {min:80, max:100}, {min:100, max:120},
+    {min:120, max:140}, {min:140, max:160}, {min:160, max:180},
+    {min:180, max:200}, {min:200, max:225}, {min:225, max:250},
+    {min:250, max:280}, {min:280, max:315},
+    {min:315, max:355}, {min:355, max:400},
+    {min:400, max:450}, {min:450, max:500}
+];
+
+    // Empezamos en i = 2 para saltar las dos filas de cabecera
+for (let i = 2; i < devLines.length; i++) {
+    const line = devLines[i].trim();
+    if (!line) continue; // Si la línea está vacía, saltar
+
+    const parts = line.split(';');
+    const rowData = parts.map(val => (val === '-' || val === '' ? null : parseFloat(val)));
+    
+    // Solo añadir si tenemos un rango definido para esta fila
+    if (ranges[i-2]) {
+        HOLE_DEV_TABLE.push({
+            range: ranges[i-2],
+            data: rowData
+        });
+    } else {
+        console.warn(`Fila ${i} del CSV no tiene un rango asignado en el array 'ranges'.`);
+    }
+}
+    // --- 3. Parsear Shaft Deviation Table (Ejes) ---
+const shaftLines = SHAFT_DEVIATION_CSV.split('\n');
+const shaftLetters = shaftLines[0].split(';');
+const shaftQualities = shaftLines[1].split(';');
+
+// Procesar cabeceras de ejes
+for (let j = 0; j < shaftLetters.length; j++) {
+    SHAFT_DEV_HEADERS.push({
+        index: j,
+        letter: shaftLetters[j],
+        qualityConstraint: shaftQualities[j]
+    });
+}
+
+// Procesar datos de ejes (usando el mismo array 'ranges' que definiste arriba)
+for (let i = 2; i < shaftLines.length; i++) {
+    const line = shaftLines[i].trim();
+    if (!line) continue;
+
+    const parts = line.split(';');
+    // Saltamos la primera columna (el texto del rango) y convertimos el resto
+    const rowData = parts.slice(1).map(val => (val === '-' || val === '' ? null : parseFloat(val)));
+    
+    // IMPORTANTE: Ajustamos el índice de la columna en los headers porque hicimos .slice(1)
+    // Pero para no romper la lógica anterior, simplemente mantenemos el array completo:
+    const fullRowData = parts.map(val => (val === '-' || val === '' ? null : parseFloat(val)));
+
+    if (ranges[i-2]) {
+        SHAFT_DEV_TABLE.push({
+            range: ranges[i-2],
+            data: fullRowData
+        });
+    }
+}
+}
+
+function checkQualityConstraint(constraint, qualityNum) {
+    if (!constraint || constraint === "" || constraint === "-") return true;
+    
+    const c = constraint.replace(/\s+/g, '').toLowerCase();
+
+    if (c.includes('-')) {
+        const [min, max] = c.split('-').map(Number);
+        return qualityNum >= min && qualityNum <= max;
+    }
+    if (c.startsWith('>=')) return qualityNum >= parseInt(c.substring(2));
+    if (c.startsWith('<=')) return qualityNum <= parseInt(c.substring(2));
+    if (c.includes('o')) { // Ejemplo: "<=4o>=7"
+        return qualityNum <= 4 || qualityNum >= 7;
+    }
+    if (c.startsWith('>')) return qualityNum > parseInt(c.substring(1));
+    if (c.startsWith('<')) return qualityNum < parseInt(c.substring(1));
+    
+    if (!isNaN(c)) return qualityNum === parseInt(c);
+
+    return true; 
+}
+function getISOValues(diameter, letter, qualityStr) {
+    const qualityNum = parseInt(qualityStr.replace('IT', ''));
+    
+    // 1. Buscar Valor IT (Amplitud) - Esto funciona bien como lo tienes
+    const itRow = IT_TABLE.find(row => diameter > row.min && diameter <= row.max);
+    if (!itRow) return null;
+    const itValueMicrons = itRow.values[qualityStr];
+
+    // 2. BUSQUEDA CORREGIDA: Buscar fila en HOLE_DEV_TABLE por diámetro Y restricción
+    // En lugar de usar rowIndex, filtramos las filas que correspondan al diámetro
+   const matchingRows = HOLE_DEV_TABLE.filter(row => 
+        row.range && diameter > row.range.min && diameter <= row.range.max
+        );
+    let fundamentalDev = null;
+    let finalColDef = null;
+
+    // Buscamos en las filas que coinciden con el diámetro cuál tiene la columna para nuestra Letra/IT
+    for (let rowObj of matchingRows) {
+        const colDef = HOLE_DEV_HEADERS.find(h => {
+            if (h.letter !== letter) return false;
+            return checkQualityConstraint(h.qualityConstraint, qualityNum);
+        });
+
+        if (colDef && rowObj.data[colDef.index] !== null) {
+            fundamentalDev = rowObj.data[colDef.index];
+            finalColDef = colDef;
+            break; // Encontrado
+        }
+    }
+
+    
+
+    // 3. Cálculos finales (mm)
+    const IT_mm = itValueMicrons / 1000;
+    const Fund_mm = fundamentalDev / 1000;
+    let maxTol, minTol;
+
+    // Aplicar lógica según si la letra define el mínimo o el máximo
+    const isMinDefined = ['A','B','C','CD','D','E','EF','F','FG','G','H'].includes(letter);
+
+   
+if (letter.toUpperCase() === 'JS') {
+    // La amplitud (IT) se reparte: la mitad arriba y la mitad abajo
+    // Ejemplo: JS7 para Ø30 -> IT7 es 0.021 -> Tol: +0.0105 / -0.0105
+    maxTol = IT_mm / 2;
+    minTol = -(IT_mm / 2);
+    fundamentalDev = 0;
+} 
+// CASOS ESTÁNDAR (A-H y J-ZC)
+else {
+    const isUpperZone = ['A','B','C','CD','D','E','EF','F','FG','G','H'].includes(letter.toUpperCase());
+    
+    if (isUpperZone) {
+        // Para A-H: Fund_mm es la desviación inferior (EI)
+        minTol = Fund_mm;
+        maxTol = minTol + IT_mm;
+    } else {
+        // Para J-ZC (excepto JS): Fund_mm suele ser la desviación superior (ES)
+        maxTol = Fund_mm;
+        minTol = maxTol - IT_mm;
+    }
+}
+    if (fundamentalDev === null) return null;
+
+    return { max: parseFloat(maxTol.toFixed(4)), min: parseFloat(minTol.toFixed(4)) };
+}
+function getISOShaftValues(diameter, letter, qualityStr) {
+    const qualityNum = parseInt(qualityStr.replace('IT', ''));
+    const letterLower = letter.toLowerCase();
+    
+    // 1. Amplitud de Tolerancia (IT) - Usamos la misma IT_TABLE que para agujeros
+    const itRow = IT_TABLE.find(row => diameter > row.min && diameter <= row.max);
+    if (!itRow) return null;
+    const itValueMicrons = itRow.values[qualityStr];
+
+    // 2. Desviación Fundamental (Tabla de Ejes)
+    const matchingRows = SHAFT_DEV_TABLE.filter(row => 
+        row.range && diameter > row.range.min && diameter <= row.range.max
+    );
+    
+    let fundamentalDev = null;
+
+    for (let rowObj of matchingRows) {
+        const colDef = SHAFT_DEV_HEADERS.find(h => {
+            if (h.letter.toLowerCase() !== letterLower) return false;
+            // Usamos la misma lógica de restricción (ej: calidad 7 para la letra j)
+            return checkQualityConstraint(h.qualityConstraint, qualityNum);
+        });
+
+        if (colDef && rowObj.data[colDef.index] !== null) {
+            fundamentalDev = rowObj.data[colDef.index];
+            break;
+        }
+    }
+
+    if (fundamentalDev === null) return null;
+
+    const IT_mm = itValueMicrons / 1000;
+    const Fund_mm = fundamentalDev / 1000;
+    let maxTol, minTol;
+
+    // 3. Lógica de Signos para EJES
+    if (letterLower === 'js') {
+        maxTol = IT_mm / 2;
+        minTol = -(IT_mm / 2);
+    } 
+    else {
+        // En ejes, de 'a' a 'h' la desviación es SUPERIOR (es)
+        const isUpperLimitDefined = ['a','b','c','cd','d','e','ef','f','fg','g','h'].includes(letterLower);
+        
+        if (isUpperLimitDefined) {
+            maxTol = Fund_mm;
+            minTol = maxTol - IT_mm;
+        } else {
+            // De 'j' a 'zc', la desviación es INFERIOR (ei)
+            minTol = Fund_mm;
+            maxTol = minTol + IT_mm;
+        }
+    }
+
+    return { 
+        max: parseFloat(maxTol.toFixed(4)), 
+        min: parseFloat(minTol.toFixed(4)) 
+    };
+}
+        // --- FUNCIÓN DEL PASO 3: APLICAR ISO A LOS INPUTS ---
+// --- FUNCIÓN PARA AGUJEROS (DI) ---
+function calculateISO(target) {
+    const diameterInput = document.getElementById(target); 
+    const isoInput = document.getElementById('iso_' + target);
+    const tolPlusInput = document.getElementById('tol_' + target + '_plus');
+    const tolMinusInput = document.getElementById('tol_' + target + '_minus');
+
+    const diameter = parseFloat(diameterInput.value);
+    const isoCode = isoInput.value.trim();
+
+    if (!diameter || !isoCode) {
+        alert("Introduce diámetro y código ISO (ej: 20 y H7).");
+        return;
+    }
+
+    const match = isoCode.match(/^([a-zA-Z]+)(\d+)$/);
+    if (!match) {
+        alert("Formato ISO incorrecto (Ej: H7).");
+        return;
+    }
+    
+    const letter = match[1].toUpperCase(); // Forzamos mayúsculas para agujeros
+    const quality = "IT" + match[2];
+
+    const result = getISOValues(diameter, letter, quality);
+
+    if (result) {
+        tolPlusInput.value = result.max.toFixed(4);
+        tolMinusInput.value = result.min.toFixed(4);
+        applyFeedback(isoInput);
+    } else {
+        alert("No se encontraron datos para esta combinación.");
+    }
+}
+
+// --- FUNCIÓN PARA EJES (DE) ---
+function calculateISOShaft(target) {
+    const diameterInput = document.getElementById(target); 
+    const isoInput = document.getElementById('iso_' + target);
+    const tolPlusInput = document.getElementById('tol_' + target + '_plus');
+    const tolMinusInput = document.getElementById('tol_' + target + '_minus');
+
+    const diameter = parseFloat(diameterInput.value);
+    const isoCode = isoInput.value.trim();
+
+    if (!diameter || !isoCode) {
+        alert("Introduce diámetro y código ISO (ej: 20 y g6).");
+        return;
+    }
+
+    const match = isoCode.match(/^([a-zA-Z]+)(\d+)$/);
+    if (!match) {
+        alert("Formato ISO incorrecto (Ej: g6).");
+        return;
+    }
+
+    const letter = match[1].toLowerCase(); // Forzamos minúsculas para ejes
+    const quality = "IT" + match[2];
+
+    const result = getISOShaftValues(diameter, letter, quality);
+
+    if (result) {
+        tolPlusInput.value = result.max.toFixed(4);
+        tolMinusInput.value = result.min.toFixed(4);
+        applyFeedback(isoInput);
+    } else {
+        alert("No se encontraron datos para esta combinación.");
+    }
+}
+
+// Función auxiliar para el efecto visual
+function applyFeedback(input) {
+    input.style.backgroundColor = "#d4edda";
+    setTimeout(() => input.style.backgroundColor = "white", 500);
+}
+// --- GESTIÓN DE MATERIALES CON MEMORIA (LOCALSTORAGE) ---
+    
+    // 1. Definimos los valores por defecto (fijos) para poder restaurar si es necesario
+    const DEFAULT_MATERIALS = {
+        'Acero': { alpha: 12e-6, E: 200000, nu: 0.30 },
+        'Aluminio': { alpha: 23e-6, E: 70000, nu: 0.33 },
+        'Bronce': { alpha: 16.75e-6, E: 110000, nu: 0.345 }
+    };
+    
+    // 2. Variable global que usará el programa (ya no es const, es let)
+    let MATERIAL_PROPERTIES = {};
+    
+    // 3. Función para cargar materiales (Memoria -> Programa)
+    function loadMaterialsFromStorage() {
+        const saved = localStorage.getItem('my_app_materials_v1');
+        if (saved) {
+            try {
+                MATERIAL_PROPERTIES = JSON.parse(saved);
+            } catch (e) {
+                console.error("Error leyendo materiales guardados, usando default", e);
+                MATERIAL_PROPERTIES = JSON.parse(JSON.stringify(DEFAULT_MATERIALS));
+            }
+        } else {
+            // Copia profunda de los defaults
+            MATERIAL_PROPERTIES = JSON.parse(JSON.stringify(DEFAULT_MATERIALS));
+        }
+        // Actualizar UI inicial si es necesario
+        if(document.getElementById('material')) updateMaterialProperties(); 
+    }
+    
+    // 4. Lógica del Editor Visual
+    function openMaterialEditor() {
+        const container = document.getElementById('material-editor-container');
+        container.innerHTML = ''; // Limpiar
+    
+        // Generar campos para cada material
+        for (const [name, props] of Object.entries(MATERIAL_PROPERTIES)) {
+            const group = document.createElement('div');
+            group.className = 'material-group';
+            
+            // Convertimos valores para que sean amigables al usuario (E a GPa, Alpha a notación normal)
+            const E_GPa = props.E / 1000;
+            const alpha_sci = props.alpha.toExponential(2); 
+    
+            group.innerHTML = `
+                <h4>${name}</h4>
+                <div class="input-row">
+                    <label>Módulo Young (GPa):</label>
+                    <input type="number" step="1" id="edit_${name}_E" value="${E_GPa}">
+                </div>
+                <div class="input-row">
+                    <label>Coef. Poisson (ν):</label>
+                    <input type="number" step="0.01" id="edit_${name}_nu" value="${props.nu}">
+                </div>
+                <div class="input-row">
+                    <label>Alpha (1/°C):</label>
+                    <input type="text" id="edit_${name}_alpha" value="${alpha_sci}">
+                </div>
+            `;
+            container.appendChild(group);
+        }
+        document.getElementById('material-modal').style.display = 'flex';
+    }
+    
+    function closeMaterialEditor() {
+        document.getElementById('material-modal').style.display = 'none';
+    }
+    
+    function saveMaterials() {
+        // Leer valores de los inputs y actualizar MATERIAL_PROPERTIES
+        for (const name of Object.keys(MATERIAL_PROPERTIES)) {
+            const inputE = parseFloat(document.getElementById(`edit_${name}_E`).value);
+            const inputNu = parseFloat(document.getElementById(`edit_${name}_nu`).value);
+            const inputAlphaStr = document.getElementById(`edit_${name}_alpha`).value;
+            
+            // Validación básica
+            if (!isNaN(inputE) && !isNaN(inputNu)) {
+                MATERIAL_PROPERTIES[name].E = inputE * 1000; // Guardar en MPa
+                MATERIAL_PROPERTIES[name].nu = inputNu;
+                MATERIAL_PROPERTIES[name].alpha = parseFloat(inputAlphaStr); // Acepta notación científica ej: 12e-6
+            }
+        }
+    
+        // GUARDAR EN EL NAVEGADOR
+        localStorage.setItem('my_app_materials_v1', JSON.stringify(MATERIAL_PROPERTIES));
+        
+        // Cerrar y actualizar vista
+        closeMaterialEditor();
+        updateMaterialProperties(); // Actualiza el texto de propiedades
+        drawVisualization(); // Redibuja el canvas con nuevos materiales
+        alert("Materiales guardados correctamente.");
+    }
+    
+    function resetMaterialsToDefault() {
+        if(confirm("¿Seguro que quieres borrar tus cambios y volver a los valores de fábrica?")) {
+            MATERIAL_PROPERTIES = JSON.parse(JSON.stringify(DEFAULT_MATERIALS));
+            localStorage.removeItem('my_app_materials_v1');
+            closeMaterialEditor();
+            updateMaterialProperties();
+            drawVisualization();
+        }
+    }
+    
+    // LLAMADA INICIAL: Cargar materiales antes de que arranque todo lo demás
+    loadMaterialsFromStorage();
+            
+const REFERENCE_TEMP = 20; 
+// -------------------------
+
+let cylindricalElements = [];
+let currentViewMode = 'resumen'; 
+
+const colors = ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#9b59b6', '#1abc9c', '#d35400', '#c0392b'];
+let colorIndex = 0;
+
+
+function getNextColor() {
+    const color = colors[colorIndex % colors.length];
+    colorIndex++;
+    return color;
+}
+
+function setViewMode(mode) {
+    currentViewMode = mode;
+    drawVisualization();
+    document.querySelectorAll('#view-selector button').forEach(button => {
+        button.classList.remove('active');
+    });
+    document.getElementById(`btn-${mode}`).classList.add('active');
+}
+
+/**
+ * Calcula el diámetro expandido debido a la diferencia de temperatura.
+ * @param {number} D_nominal Diámetro nominal a T_ref.
+ * @param {string} material Material del cilindro.
+ * @returns {number} Diámetro a la temperatura actual.
+ */
+function calculateExpandedDiameter(D_nominal, material) {
+    const T_current = parseFloat(document.getElementById('current_temp').value) || REFERENCE_TEMP;
+    const alpha = MATERIAL_PROPERTIES[material]?.alpha || 12e-6; 
+    
+    const deltaT = T_current - REFERENCE_TEMP;
+    
+    // Formula: D_expanded = D_nominal * (1 + alpha * deltaT)
+    const D_expanded = D_nominal * (1 + alpha * deltaT);
+    return D_expanded;
+}
+function addElement() {
+    // Capturar datos del formulario
+    const newEl = {
+        material: document.getElementById('material').value,
+        di: parseFloat(document.getElementById('di').value),
+        tol_di_plus: parseFloat(document.getElementById('tol_di_plus').value),
+        tol_di_minus: parseFloat(document.getElementById('tol_di_minus').value),
+        de: parseFloat(document.getElementById('de').value),
+        tol_de_plus: parseFloat(document.getElementById('tol_de_plus').value),
+        tol_de_minus: parseFloat(document.getElementById('tol_de_minus').value),
+        color: getNextColor() // Asignar color
+    };
+
+    if (editingIndex !== null) {
+        // Mantenemos el color original si estamos editando
+        newEl.color = cylindricalElements[editingIndex].color; 
+        cylindricalElements[editingIndex] = newEl; 
+        editingIndex = null;
+        const btn = document.querySelector("button[onclick='addElement()']");
+        btn.innerText = "Añadir Cilindro";
+        btn.style.background = ""; // Reset color
+        // QUITAR SOMBREADO AL TERMINAR
+        toggleInputHighlight(false);
+    } else {
+        cylindricalElements.push(newEl);
+    }
+
+    drawVisualization();
+    updateElementList(); // Actualizar la lista visual
+}
+        function editElement(index) {
+    editingIndex = index;
+    // Cambiado 'elements' por 'cylindricalElements'
+    const el = cylindricalElements[index]; 
+
+    // Rellenar el formulario con los datos guardados
+    document.getElementById('material').value = el.material;
+    document.getElementById('di').value = el.di;
+    document.getElementById('tol_di_plus').value = el.tol_di_plus;
+    document.getElementById('tol_di_minus').value = el.tol_di_minus;
+    document.getElementById('de').value = el.de;
+    document.getElementById('tol_de_plus').value = el.tol_de_plus;
+    document.getElementById('tol_de_minus').value = el.tol_de_minus;
+
+    // Cambiar visualmente el botón
+    const btn = document.querySelector("button[onclick='addElement()']");
+    btn.innerText = "💾 Guardar Cambios en Elemento " + (index + 1);
+    btn.style.background = "#2ecc71";
+    toggleInputHighlight(true);
+    document.getElementById('controls').scrollIntoView({ behavior: 'smooth' });
+}
+        function deleteElement(index) {
+    if (confirm(`¿Eliminar el elemento ${index + 1}?`)) {
+        cylindricalElements.splice(index, 1);
+        if (editingIndex === index) editingIndex = null;
+        drawVisualization();
+        updateElementList();
+    }
+}
+        function toggleInputHighlight(isEditing) {
+    const color = isEditing ? '#fff9c4' : ''; // Amarillo suave si edita, blanco si no
+    document.getElementById('di').style.backgroundColor = color;
+    document.getElementById('de').style.backgroundColor = color;
+    // Opcional: sombrear también las tolerancias
+    document.getElementById('tol_di_plus').style.backgroundColor = color;
+    document.getElementById('tol_di_minus').style.backgroundColor = color;
+    document.getElementById('tol_de_plus').style.backgroundColor = color;
+    document.getElementById('tol_de_minus').style.backgroundColor = color;
+}
+// Añadir en el archivo JS
+function updateElementList() {
+    const list = document.getElementById('element-list');
+    list.innerHTML = '';
+
+    cylindricalElements.forEach((cyl, index) => {
+        const li = document.createElement('li');
+        li.style.borderLeft = `5px solid ${cyl.color}`;
+        li.style.marginBottom = "10px";
+        li.style.padding = "8px";
+        li.style.background = "#f9f9f9";
+        li.style.listStyle = "none";
+        
+        // --- CORRECCIÓN: Formateo de signos para AMBAS tolerancias ---
+        // Si es positivo ponemos "+", si es negativo o cero se deja tal cual (el negativo ya trae su signo)
+        const formatTol = (val) => val > 0 ? `+${val}` : `${val}`;
+
+        const tdi_p = formatTol(cyl.tol_di_plus);
+        const tdi_m = formatTol(cyl.tol_di_minus); // Ahora formateamos también la inferior
+        
+        const tde_p = formatTol(cyl.tol_de_plus);
+        const tde_m = formatTol(cyl.tol_de_minus); // Ahora formateamos también la inferior
+
+        li.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <strong>${index + 1}. ${cyl.material}</strong><br>
+                    <small>
+                        D<sub>i</sub>: ${cyl.di} 
+                        <span style="color: #888;">(${tdi_p} / ${tdi_m})</span> 
+                        <br>
+                        D<sub>e</sub>: ${cyl.de} 
+                        <span style="color: #888;">(${tde_p} / ${tde_m})</span>
+                    </small>
+                </div>
+                <div>
+                    <button onclick="editElement(${index})" style="cursor:pointer; padding: 2px 5px; margin-right: 5px;">✏️</button>
+                    <button onclick="deleteElement(${index})" style="cursor:pointer; padding: 2px 5px; background:#ffeded; border:1px solid #ffcccc;">🗑️</button>
+                </div>
+            </div>
+        `;
+        list.appendChild(li);
+    });
+}
+// --- NUEVA FUNCIÓN PARA PROPIEDADES DE MATERIAL ---
+function updateMaterialProperties() {
+    const material = document.getElementById('material').value;
+    const props = MATERIAL_PROPERTIES[material];
+    const propsDiv = document.getElementById('material-props');
+    
+    if (props) {
+        propsDiv.innerHTML = `
+            <p><strong>Propiedades de ${material}:</strong></p>
+            <p>Mód. Young (E): ${props.E / 1000} GPa</p>
+            <p>Coef. Poisson (ν): ${props.nu}</p>
+            <p>Coef. Exp. (α): ${props.alpha.toExponential(2)} /°C</p>
+        `;
+    } else {
+        propsDiv.innerHTML = '<p>Seleccione un material.</p>';
+    }
+}
+// --- FÓRMULAS ANALÍTICAS (LAMÉ IMPLÍCITO) ---
+
+/**
+ * Calcula el desplazamiento radial u en un punto r de un cilindro.
+ * @param {number} r Radio de evaluación.
+ * @param {number} a Radio interno del cilindro (geometría de diseño).
+ * @param {number} b Radio externo del cilindro (geometría de diseño).
+ * @param {number} Pa Presión interna.
+ * @param {number} Pb Presión externa.
+ * @param {number} E Módulo de Young.
+ * @param {number} nu Coeficiente de Poisson.
+ */
+function calculateDisplacement(r, a, b, Pa, Pb, E, nu) {
+    // Si la pared es muy delgada o radios inválidos, devolver 0 para evitar NaN
+    if (Math.abs(b - a) < 1e-9) return 0;
+    
+    const a2 = a * a;
+    const b2 = b * b;
+    const r2 = r * r;
+    const den = b2 - a2;
+    
+    // Término constante (deformación uniforme)
+    // (1-nu)/E * (Pa*a^2 - Pb*b^2)/(b^2-a^2) * r
+    const term1 = ((1 - nu) / E) * ((Pa * a2 - Pb * b2) / den) * r;
+    
+    // Término variable (deformación local)
+    // (1+nu)/E * (a^2*b^2)/r * (Pa - Pb)/(b^2-a^2)
+    const term2 = ((1 + nu) / E) * ((a2 * b2) / r) * ((Pa - Pb) / den);
+    
+    return term1 + term2;
+}
+
+// --- SOLVER ITERATIVO (GAUSS-SEIDEL para presiones) ---
+function solveIterativePressures(elements, T_current, viewMode) {
+    const solvedElements = elements.map(e => ({ ...e }));
+       const interfaceResults = [];
+
+    // 1. Inicialización Geometría Base (con Temperatura y Tolerancia del Modo)
+    solvedElements.forEach(e => {
+        e.props = MATERIAL_PROPERTIES[e.material];
+        
+        // Calcular expansión térmica
+        e.D_i_temp = calculateExpandedDiameter(e.di, e.material);
+        e.D_e_temp = calculateExpandedDiameter(e.de, e.material);
+        
+        // Límites según tolerancias
+        const R_i_nom = e.D_i_temp / 2;
+        const R_e_nom = e.D_e_temp / 2;
+        
+        // Determinar R_base para el cálculo de contacto según el modo
+        if (viewMode === 'apriete') {
+            e.R_contact_e_base = (e.D_e_temp + e.tol_de_plus) / 2; 
+            e.R_contact_i_base = (e.D_i_temp + e.tol_di_minus) / 2; 
+        } else if (viewMode === 'holgura') {
+            e.R_contact_e_base = (e.D_e_temp + e.tol_de_minus) / 2;
+            e.R_contact_i_base = (e.D_i_temp + e.tol_di_plus) / 2;
+        } else { // Nominal / Resumen
+            e.R_contact_e_base = R_e_nom;
+            e.R_contact_i_base = R_i_nom; 
+        }
+        
+        // Inicializar presiones del sistema
+        e.Pa = 0; // Presión interna recibida
+        e.Pb = 0; // Presión externa recibida
+        
+        // Radios nominales para la rigidez (a y b en fórmula Lamé)
+        e.a_geom = e.di / 2;
+        e.b_geom = e.de / 2;
+        
+        // Arrays de presiones de interfaz (index i -> interfaz con i+1)
+        e.P_interface_out = 0; // Presión que este cilindro ejerce hacia afuera
+    });
+
+    // 2. BUCLE ITERATIVO DE CONVERGENCIA
+    const MAX_ITER = 10000;
+    const TOLERANCE = 1e-10; // MPa
+    let converged = false;
+
+    for (let iter = 0; iter < MAX_ITER; iter++) {
+        let maxError = 0;
+
+        // Recorrer interfaces
+        for (let i = 0; i < solvedElements.length - 1; i++) {
+            const cyl_inner = solvedElements[i];      // Cilindro i
+            const cyl_outer = solvedElements[i+1];    // Cilindro i+1
+            
+            // --- PASO 1: Obtener estado actual ---
+            // Presiones en las caras "lejanas" (fijas para este paso local)
+            const P_inner_face = cyl_inner.Pa; // Presión dentro de i
+            const P_outer_face = cyl_outer.Pb; // Presión fuera de i+1
+            
+            // --- PASO 2: Resolver P de equilibrio en la interfaz ---
+            // Buscamos P tal que: R_ext_i' = R_int_i+1'
+            // R_ext_i' = R_ext_base_i + u_ext_i(Pa=P_inner_face, Pb=P)
+            // R_int_i+1' = R_int_base_i+1 + u_int_i+1(Pa=P, Pb=P_outer_face)
+            
+            // Función de error: Gap(P) = R_int_i+1'(P) - R_ext_i'(P)
+            // Si Gap < 0, hay solapamiento físico -> P debe aumentar.
+            // Equilibrio es Gap(P) = 0.
+            
+            // Comprobación inicial con P=0
+            const u_ext_0 = calculateDisplacement(cyl_inner.b_geom, cyl_inner.a_geom, cyl_inner.b_geom, P_inner_face, 0, cyl_inner.props.E, cyl_inner.props.nu);
+            const u_int_0 = calculateDisplacement(cyl_outer.a_geom, cyl_outer.a_geom, cyl_outer.b_geom, 0, P_outer_face, cyl_outer.props.E, cyl_outer.props.nu);
+            
+            const R_ext_0 = cyl_inner.R_contact_e_base + u_ext_0;
+            const R_int_0 = cyl_outer.R_contact_i_base + u_int_0;
+            
+            let P_new = 0;
+            
+            if (R_ext_0 > R_int_0) {
+                // Hay interferencia, resolver P
+                // Bisección simple para encontrar P
+                let P_min = 0;
+                let P_max = 5000; // MPa (límite razonable alto)
+                
+                for (let b = 0; b < 20; b++) {
+                    const P_mid = (P_min + P_max) / 2;
+                    
+                    const u_ext = calculateDisplacement(cyl_inner.b_geom, cyl_inner.a_geom, cyl_inner.b_geom, P_inner_face, P_mid, cyl_inner.props.E, cyl_inner.props.nu);
+                    const u_int = calculateDisplacement(cyl_outer.a_geom, cyl_outer.a_geom, cyl_outer.b_geom, P_mid, P_outer_face, cyl_outer.props.E, cyl_outer.props.nu);
+                    
+                    const R_ext_def = cyl_inner.R_contact_e_base + u_ext;
+                    const R_int_def = cyl_outer.R_contact_i_base + u_int;
+                    
+                    // Gap = R_int - R_ext. Queremos Gap = 0.
+                    const gap = R_int_def - R_ext_def;
+                    
+                    if (gap < 0) {
+                        // Aún hay solapamiento, necesitamos más presión para comprimir inner y expandir outer
+                        P_min = P_mid;
+                    } else {
+                        // Nos pasamos, hay hueco
+                        P_max = P_mid;
+                    }
+                }
+                P_new = (P_min + P_max) / 2;
+            } else {
+                P_new = 0; // No hay contacto
+            }
+            
+            // Calcular error de convergencia para esta interfaz
+            // La presión de esta interfaz es Pb del cilindro i y Pa del cilindro i+1
+            const diff = Math.abs(P_new - cyl_inner.Pb);
+            if (diff > maxError) maxError = diff;
+            
+            // Actualizar presiones en los objetos para la siguiente iteración
+            cyl_inner.Pb = P_new;
+            cyl_outer.Pa = P_new;
+            cyl_inner.P_interface_out = P_new; // Guardar para display
+        }
+
+        if (maxError < TOLERANCE) {
+            converged = true;
+            break;
+        }
+    }
+    
+    // 3. CALCULAR GEOMETRÍA FINAL
+    solvedElements.forEach(e => {
+        // Calcular deformaciones finales en todos los puntos de interés usando las presiones convergidas
+        
+        // Puntos Nominales
+        e.u_i_nom = calculateDisplacement(e.D_i_temp/2, e.a_geom, e.b_geom, e.Pa, e.Pb, e.props.E, e.props.nu);
+        e.u_e_nom = calculateDisplacement(e.D_e_temp/2, e.a_geom, e.b_geom, e.Pa, e.Pb, e.props.E, e.props.nu);
+        
+        // Puntos del Modo Actual (Base)
+        e.u_i_base = calculateDisplacement(e.R_contact_i_base, e.a_geom, e.b_geom, e.Pa, e.Pb, e.props.E, e.props.nu);
+        e.u_e_base = calculateDisplacement(e.R_contact_e_base, e.a_geom, e.b_geom, e.Pa, e.Pb, e.props.E, e.props.nu);
+        
+        // Puntos Extremos (para visualizar tolerancias si es necesario)
+        // Nota: Simplificación, aplicamos el campo de desplazamiento del cilindro nominal a los bordes de tolerancia
+        const R_i_max = (e.D_i_temp + e.tol_di_plus)/2;
+        const R_i_min = (e.D_i_temp + e.tol_di_minus)/2;
+        e.u_i_max = calculateDisplacement(R_i_max, e.a_geom, e.b_geom, e.Pa, e.Pb, e.props.E, e.props.nu);
+        e.u_i_min = calculateDisplacement(R_i_min, e.a_geom, e.b_geom, e.Pa, e.Pb, e.props.E, e.props.nu);
+        
+        const R_e_max = (e.D_e_temp + e.tol_de_plus)/2;
+        const R_e_min = (e.D_e_temp + e.tol_de_minus)/2;
+        e.u_e_max = calculateDisplacement(R_e_max, e.a_geom, e.b_geom, e.Pa, e.Pb, e.props.E, e.props.nu);
+        e.u_e_min = calculateDisplacement(R_e_min, e.a_geom, e.b_geom, e.Pa, e.Pb, e.props.E, e.props.nu);
+        
+        // Radios Finales (Base + u)
+        e.R_i_final = e.R_contact_i_base + e.u_i_base;
+        e.R_e_final = e.R_contact_e_base + e.u_e_base;
+        
+        // Diámetros Finales
+        e.D_i_final = e.R_i_final * 2;
+        e.D_e_final = e.R_e_final * 2;
+    });
+// --- RESULTADOS FÍSICOS DE INTERFACES ---
+for (let i = 0; i < solvedElements.length - 1; i++) {
+    const inner = solvedElements[i];
+    const outer = solvedElements[i + 1];
+
+    const pressure = inner.P_interface_out || 0;
+
+    // ESTA ES LA CLAVE: Calculamos el gap usando los radios FINALMENTE deformados.
+    // Esto ya incluye el efecto de la presión de las intercaras adyacentes.
+    const gap_real_equilibrio = (outer.R_i_final - inner.R_e_final);
+
+    // Calculamos los gaps geométricos como referencia (estáticos)
+    const gap_geom_nom = (outer.D_i_temp - inner.D_e_temp) / 2;
+    const gap_geom_apr = ((outer.D_i_temp + outer.tol_di_minus) - (inner.D_e_temp + inner.tol_de_plus)) / 2;
+    const gap_geom_hol = ((outer.D_i_temp + outer.tol_di_plus) - (inner.D_e_temp + inner.tol_de_minus)) / 2;
+
+    // Mantenemos la estructura original para no romper la compatibilidad,
+    // pero inyectamos el valor de EQUILIBRIO en el modo que corresponde.
+    interfaceResults.push({
+        pressure,
+        // Si el solver se ejecutó en este modo, devolvemos el gap físico real (cercano a 0 o ajustado)
+        gap_nominal: (viewMode === 'nominal') ? gap_real_equilibrio : gap_geom_nom,
+        gap_max_apriete: (viewMode === 'apriete') ? gap_real_equilibrio : gap_geom_apr,
+        gap_max_holgura: (viewMode === 'holgura') ? gap_real_equilibrio : gap_geom_hol
+    });
+}
+
+return {
+    elements: solvedElements,
+    interfaces: interfaceResults
+};
+
+}
+
+// --- VISUALIZACIÓN ---
+function drawVisualization() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 1. --- APLICAR TRANSFORMACIÓN DE PANEO Y ZOOM ---
+    ctx.save();
+    ctx.translate(panX, panY); 
+    ctx.scale(scale, scale); 
+
+    const T_current = parseFloat(document.getElementById('current_temp').value);
+    const tempText = `Temperatura: ${T_current}°C`;
+    const enableInterference = document.getElementById('enable_interference').checked;
+    const multtol = parseFloat(document.getElementById('multtol').value) || 1; 
+
+    let elementsToDraw = cylindricalElements;
+    
+    // --- LÓGICA DE CÁLCULO (Sin cambios) ---
+    if (enableInterference && cylindricalElements.length >= 2) {
+       const solved = solveIterativePressures(
+    cylindricalElements,
+    T_current,
+    currentViewMode
+);
+
+elementsToDraw = solved.elements;
+window._lastInterfaceResults = solved.interfaces;
+
+    } else {
+        cylindricalElements.forEach(cyl => {
+            cyl.D_i_temp = calculateExpandedDiameter(cyl.di, cyl.material);
+            cyl.D_e_temp = calculateExpandedDiameter(cyl.de, cyl.material);
+            
+            if (currentViewMode === 'apriete') {
+                cyl.D_i_final = cyl.D_i_temp + cyl.tol_di_minus;
+                cyl.D_e_final = cyl.D_e_temp + cyl.tol_de_plus;
+            } else if (currentViewMode === 'holgura') {
+                cyl.D_i_final = cyl.D_i_temp + cyl.tol_di_plus;
+                cyl.D_e_final = cyl.D_e_temp + cyl.tol_de_minus;
+            } else {
+                cyl.D_i_final = cyl.D_i_temp;
+                cyl.D_e_final = cyl.D_e_temp;
+            }
+            
+            cyl.P_interface_out = 0;
+            cyl.R_contact_i_base = cyl.D_i_temp / 2;
+            cyl.R_contact_e_base = cyl.D_e_temp / 2;
+        });
+        elementsToDraw = cylindricalElements;
+    }
+    
+    if (elementsToDraw.length === 0) { 
+        ctx.restore();
+        return;
+    }
+
+    // --- CÁLCULO DE ESCALA Y GEOMETRÍA ---
+    const maxRadiusToDraw = elementsToDraw.reduce((maxR, element) => {
+        const R_e_base = calculateExpandedDiameter(element.de, element.material) / 2;
+        // Se añade margen para tolerancias/interferencias máximas
+        const currentR = Math.max(R_e_base, element.D_e_final/2, element.D_i_final/2);
+        return Math.max(maxR, currentR * 1.1); 
+    }, 0);
+    
+    const baselineY = canvas.height * 0.9 / scale; 
+
+    const centerTransformed = { 
+        x: canvas.width / 2 / scale, 
+        y: baselineY 
+    };
+
+    const maxCanvasHeightAvailable = canvas.height * 0.8; 
+    const baseScale = maxRadiusToDraw > 0 ? maxCanvasHeightAvailable / maxRadiusToDraw : 1;
+    const scaleFactor = baseScale;
+
+    // --- CÁLCULO DE PASO (STEP) Y MÁXIMO DEL EJE Y (GARANTIZANDO ENTEROS) ---
+    const targetTicks = 5;
+    const rawStep = maxRadiusToDraw / targetTicks;
+    
+    // Encontrar la magnitud (potencia de 10)
+    const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+
+    // Normalizar y elegir un múltiplo limpio (1, 2, 5, 10)
+    let normalizedStep = rawStep / magnitude;
+    let niceMultiplier;
+    if (normalizedStep <= 1) niceMultiplier = 1;
+    else if (normalizedStep <= 2) niceMultiplier = 2;
+    else if (normalizedStep <= 5) niceMultiplier = 5;
+    else niceMultiplier = 10;
+
+    // Calcular el paso S, asegurando que es un entero >= 1
+    let S = niceMultiplier * magnitude;
+    S = Math.max(1, Math.ceil(S)); 
+
+    // Calcular el Máximo del Eje (R_axis_max) como múltiplo de S
+    let R_axis_max = Math.ceil(maxRadiusToDraw / S) * S;
+    if (R_axis_max === 0) R_axis_max = 1; 
+
+    // ANCHO CUADRADO: Usamos R_axis_max para la dimensión física del plot
+    const physLineLength = R_axis_max; 
+    const visualLineLengthPx = physLineLength * scaleFactor;
+
+    const xStart = centerTransformed.x - visualLineLengthPx / 2;
+    const xEnd = centerTransformed.x + visualLineLengthPx / 2;
+
+    // --- DIBUJAR EJE Y (ORDENADAS) ---
+    const drawYAxis = () => {
+        ctx.beginPath();
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 1.5 / scale;
+        // Dibujamos hasta el límite de R_axis_max
+        ctx.moveTo(xStart, centerTransformed.y);
+        ctx.lineTo(xStart, centerTransformed.y - visualLineLengthPx); 
+        ctx.stroke();
+
+        ctx.fillStyle = '#333';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.font = `${12 / scale}px Arial`; 
+
+        // BUCLE CORREGIDO: Usa S y R_axis_max para las marcas
+        for (let tickVal = S; tickVal <= R_axis_max; tickVal += S) {
+            const tickHeightPx = tickVal * scaleFactor;
+            const tickYPos = centerTransformed.y - tickHeightPx;
+
+            ctx.beginPath();
+            ctx.moveTo(xStart, tickYPos);
+            ctx.lineTo(xStart - (6 / scale), tickYPos); 
+            ctx.stroke();
+
+            // Los tickVal son ahora garantizados como enteros
+            ctx.fillText(tickVal.toString(), xStart - (10 / scale), tickYPos);
+        }
+        
+        // Título del Eje
+        ctx.save();
+        ctx.translate(xStart - (35/scale), centerTransformed.y - visualLineLengthPx/2);
+        ctx.rotate(-Math.PI/2);
+        ctx.textAlign = 'center';
+        ctx.fillText("Radio (mm)", 0, 0);
+        ctx.restore();
+    };
+
+    drawYAxis();
+
+    // Mapa de convergencia
+    const convergenceMap = {}; 
+    if (enableInterference) {
+        for (let i = 0; i < elementsToDraw.length - 1; i++) {
+            const cyl_i = elementsToDraw[i];
+            const cyl_i_next = elementsToDraw[i+1];
+            if (cyl_i.P_interface_out > 0.01) {
+                const R_eq = cyl_i.R_e_final; 
+                const R_base_avg = (cyl_i.R_contact_e_base + cyl_i_next.R_contact_i_base) / 2;
+                const u_eq = R_eq - R_base_avg;
+                convergenceMap[i] = (R_base_avg * scaleFactor) + (u_eq * scaleFactor);
+            }
+        }
+    }
+
+    // --- FUNCIONES DE DIBUJO ---
+    const drawLevel = (yPos, color, widthScale = 1, isMain = true) => {
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = (isMain ? 2 : 1) / scale;
+        if (!isMain) ctx.setLineDash([4/scale, 2/scale]);
+        else ctx.setLineDash([]);
+        ctx.moveTo(xStart, yPos);
+        ctx.lineTo(xEnd, yPos);
+        ctx.stroke();
+    };
+
+    const drawSingleToleranceBar = (baseY, offset, color, direction) => {
+        const xPos = centerTransformed.x; 
+        const capWidth = visualLineLengthPx * 0.05; 
+
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5 / scale;
+        ctx.setLineDash([]);
+
+        let yLimit;
+        
+        if (direction === 'up') {
+            yLimit = baseY - offset; 
+        } else {
+            yLimit = baseY + offset; 
+        }
+
+        ctx.moveTo(xPos, baseY); 
+        ctx.lineTo(xPos, yLimit);
+
+        ctx.moveTo(xPos - capWidth, yLimit);
+        ctx.lineTo(xPos + capWidth, yLimit);
+        
+        ctx.stroke();
+    };
+
+    // --- LOOP PRINCIPAL ---
+    elementsToDraw.forEach((element, index) => { 
+        
+        let R_i_px, R_e_px;
+        let R_i_nom_px, R_e_nom_px; 
+        
+        R_i_nom_px = (element.D_i_temp / 2) * scaleFactor;
+        R_e_nom_px = (element.D_e_temp / 2) * scaleFactor;
+        
+        if (enableInterference) {
+             if (index > 0 && convergenceMap[index-1] !== undefined) R_i_px = convergenceMap[index-1];
+             else R_i_px = (element.D_i_final / 2) * scaleFactor;
+
+             if (convergenceMap[index] !== undefined) R_e_px = convergenceMap[index];
+             else R_e_px = (element.D_e_final / 2) * scaleFactor;
+        } else {
+            if (currentViewMode === 'resumen') {
+                R_i_px = R_i_nom_px; 
+                R_e_px = R_e_nom_px;
+            } else if (currentViewMode === 'apriete') {
+                R_i_px = R_i_nom_px + (element.tol_di_minus/2 * scaleFactor);
+                R_e_px = R_e_nom_px + (element.tol_de_plus/2 * scaleFactor);
+            } else if (currentViewMode === 'holgura') {
+                R_i_px = R_i_nom_px + (element.tol_di_plus/2 * scaleFactor);
+                R_e_px = R_e_nom_px + (element.tol_de_minus/2 * scaleFactor);
+            } else {
+                R_i_px = R_i_nom_px; 
+                R_e_px = R_e_nom_px; 
+            }
+        }
+
+        // Dibujar solo mitad superior
+        const y_i_top = centerTransformed.y - R_i_px;
+        drawLevel(y_i_top, element.color);
+
+        const y_e_top = centerTransformed.y - R_e_px;
+        drawLevel(y_e_top, element.color);
+
+        // 3. Dibujar Barras de Tolerancia Bilaterales (Solo en modo Resumen)
+        // 3. Dibujar Barras de Tolerancia Bilaterales (Solo en modo Resumen)
+        if (currentViewMode === 'resumen') {
+            
+            const y_i_nominal_base = centerTransformed.y - R_i_nom_px;
+            const y_e_nominal_base = centerTransformed.y - R_e_nom_px;
+            
+            // --- Interior Tolerances ---
+            // 1. Tolerancia Superior (Plus)
+            const val_i_plus = element.tol_di_plus;
+            const px_tol_i_plus = Math.abs(val_i_plus / 2) * multtol * scaleFactor;
+            // Si es positiva va hacia arriba ('up'), si es negativa (raro en tol sup, pero posible) va hacia abajo ('down')
+            const dir_i_plus = val_i_plus >= 0 ? 'up' : 'down';
+            drawSingleToleranceBar(y_i_nominal_base, px_tol_i_plus, element.color, dir_i_plus);
+
+            // 2. Tolerancia Inferior (Minus) - CORREGIDO
+            const val_i_minus = element.tol_di_minus;
+            const px_tol_i_minus = Math.abs(val_i_minus / 2) * multtol * scaleFactor;
+            // Aquí está la clave: miramos el signo del valor original, no asumimos que va 'down'
+            const dir_i_minus = val_i_minus >= 0 ? 'up' : 'down'; 
+            drawSingleToleranceBar(y_i_nominal_base, px_tol_i_minus, element.color, dir_i_minus);
+
+
+            // --- Exterior Tolerances ---
+            // 3. Tolerancia Superior (Plus)
+            const val_e_plus = element.tol_de_plus;
+            const px_tol_e_plus = Math.abs(val_e_plus / 2) * multtol * scaleFactor;
+            const dir_e_plus = val_e_plus >= 0 ? 'up' : 'down';
+            drawSingleToleranceBar(y_e_nominal_base, px_tol_e_plus, element.color, dir_e_plus);
+
+            // 4. Tolerancia Inferior (Minus) - CORREGIDO
+            const val_e_minus = element.tol_de_minus;
+            const px_tol_e_minus = Math.abs(val_e_minus / 2) * multtol * scaleFactor;
+            const dir_e_minus = val_e_minus >= 0 ? 'up' : 'down';
+            drawSingleToleranceBar(y_e_nominal_base, px_tol_e_minus, element.color, dir_e_minus);
+        }
+    });
+    
+    ctx.restore(); 
+
+    // --- TEXTOS E INFO (Sin cambios) ---
+    if (elementsToDraw.length >= 2) {
+        calculateAndDisplayClearance(elementsToDraw, currentViewMode, T_current, enableInterference);
+    }
+    
+ if (elementsToDraw.length > 0) {
+        ctx.fillStyle = '#000';
+        ctx.font = '14px Arial';
+        ctx.textAlign = 'left';
+        
+        const xPos = 10;
+        let yPos = canvas.height - 10;
+        const lineHeight = 18;
+        const linesToDraw = [];
+
+        // Definimos los offsets para que sean consistentes en cabecera y datos
+        const offsetDi = 85; 
+        const offsetDe = 185;
+
+        // Añadimos las líneas a la inversa para el unshift
+        linesToDraw.push({ isHeader: true, font: 'italic 12px Arial' });
+        linesToDraw.push({ text: "DIÁMETROS FINALES (mm):", font: 'bold 14px Arial' });
+        
+        elementsToDraw.forEach((element, index) => {
+            const D_i = element.D_i_final !== undefined ? formatNumber5(element.D_i_final) : 'N/A';
+            const D_e = element.D_e_final !== undefined ? formatNumber5(element.D_e_final) : 'N/A';
+            
+            linesToDraw.unshift({ 
+                text: `Cyl ${index + 1}:`, D_i: D_i, D_e: D_e, font: '14px Arial'
+            });
+        });
+        
+        linesToDraw.forEach(data => {
+            yPos -= lineHeight;
+            ctx.font = data.font;
+
+            if (data.isHeader) {
+                // --- CABECERA AJUSTADA A LA DERECHA ---
+                ctx.fillText("Diám. Interior", xPos + offsetDi, yPos);
+                ctx.fillText("|  Diám. Exterior", xPos + offsetDe - 10, yPos);
+                
+                // Línea decorativa inferior
+                ctx.beginPath();
+                ctx.moveTo(xPos, yPos + 3);
+                ctx.lineTo(xPos + 280, yPos + 3);
+                ctx.strokeStyle = '#bbb';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            } else if (data.D_i) {
+                // VALORES NUMÉRICOS
+                ctx.fillText(data.text, xPos, yPos);      
+                ctx.fillText(data.D_i, xPos + offsetDi, yPos); 
+                ctx.fillText(data.D_e, xPos + offsetDe, yPos);
+            } else {
+                // TÍTULO "DIÁMETROS FINALES"
+                ctx.fillText(data.text, xPos, yPos);
+            }
+        });
+    }
+    
+    ctx.fillStyle = '#000';
+    ctx.font = '14px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText(tempText, 10, 40);
+}
+        function calculateAndDisplayClearance(elements, mode, T_current, enableInterference) {
+    if (elements.length < 2) return;
+    let analysisText = "";
+    
+    for (let i = 0; i < elements.length - 1; i++) {
+        const cyl_i = elements[i]; 
+        const cyl_i_plus_1 = elements[i + 1]; 
+        
+        let D_exterior_i, D_interior_i_plus_1;
+        let pressureInfo = '';
+
+        if (enableInterference) {
+            D_exterior_i = cyl_i.D_e_final;
+            D_interior_i_plus_1 = cyl_i_plus_1.D_i_final;
+            
+            if (cyl_i.P_interface_out > 0.01) {
+                pressureInfo = ` (P: ${cyl_i.P_interface_out.toFixed(2)} MPa)`;
+            }
+        } else {
+            const D_e_base = calculateExpandedDiameter(cyl_i.de, cyl_i.material);
+            const D_i_base = calculateExpandedDiameter(cyl_i_plus_1.di, cyl_i_plus_1.material);
+            if (mode === 'apriete') {
+                D_exterior_i = D_e_base + cyl_i.tol_de_plus;
+                D_interior_i_plus_1 = D_i_base + cyl_i_plus_1.tol_di_minus;
+            } else if (mode === 'holgura') {
+                D_exterior_i = D_e_base + cyl_i.tol_de_minus;
+                D_interior_i_plus_1 = D_i_base + cyl_i_plus_1.tol_di_plus;
+            } else {
+                D_exterior_i = D_e_base;
+                D_interior_i_plus_1 = D_i_base;
+            }
+        }
+
+        const clearance = D_interior_i_plus_1 - D_exterior_i;
+        let label = clearance >= 0 ? 'Holgura' : 'Apriete';
+        
+        if (enableInterference && cyl_i.P_interface_out > 0.01) label = 'Equilibrio';
+
+        const radial = Math.abs(clearance) / 2;
+
+        analysisText += `Cyl ${i+1}/${i+2}: ${label} = ${formatNumber5(radial)} mm${pressureInfo}\n`;
+    }
+
+    ctx.fillStyle = '#000';
+    ctx.textAlign = 'right';
+    const lines = analysisText.trim().split('\n');
+    let yPos = 60;
+    const lineHeight = 18;
+    ctx.font = 'bold 14px Arial';
+    ctx.fillText("ANÁLISIS DE AJUSTE:", canvas.width - 10, yPos);
+    ctx.font = '14px Arial';
+    ctx.fillText("Medidas radiales.", canvas.width - 10, yPos+16);
+    yPos += 36;
+    ctx.font = '14px Arial';
+    lines.forEach(l => { ctx.fillText(l, canvas.width - 10, yPos); yPos += lineHeight; });
+}
+
+// Exportar
+// Exportar
+function exportResultsAsImage() {
+    const T_current = parseFloat(document.getElementById('current_temp').value) || 20;
+    const enableInterference = document.getElementById('enable_interference').checked;
+    const multtol = parseFloat(document.getElementById('multtol').value) || 1;
+    const customTitleInput = document.getElementById('report_title').value.trim();
+    const finalTitle = customTitleInput || `Informe de Ajustes Cilíndricos a ${T_current}ºC`;
+
+    if (cylindricalElements.length === 0) {
+        alert("No hay elementos para exportar.");
+        return;
+    }
+
+    // --- 1. PREPARACIÓN DE DATOS ---
+    const reportData = [];
+    const geom20 = [];
+    for (let i = 0; i < cylindricalElements.length - 1; i++) {
+        const inner = cylindricalElements[i];
+        const outer = cylindricalElements[i+1];
+        geom20.push({
+            nom: (outer.di - inner.de) / 2,
+            apr: ((outer.di + outer.tol_di_minus) - (inner.de + inner.tol_de_plus)) / 2,
+            hol: ((outer.di + outer.tol_di_plus) - (inner.de + inner.tol_de_minus)) / 2
+        });
+    }
+
+    // Variables para los 3 escenarios (inicializadas como null)
+    let solvedNom = null;
+    let solvedApr = null;
+    let solvedHol = null;
+
+    if (enableInterference && cylindricalElements.length >= 2) {
+        // Ejecutamos los 3 casos
+        solvedNom = solveIterativePressures(cylindricalElements, T_current, 'nominal');
+        solvedApr = solveIterativePressures(cylindricalElements, T_current, 'apriete');
+        solvedHol = solveIterativePressures(cylindricalElements, T_current, 'holgura');
+
+        for (let i = 0; i < solvedNom.interfaces.length; i++) {
+            reportData.push({
+                ref20: geom20[i],
+                nom: { gap: solvedNom.interfaces[i].gap_nominal, pressure: solvedNom.interfaces[i].pressure },
+                apr: { gap: solvedApr.interfaces[i].gap_max_apriete, pressure: solvedApr.interfaces[i].pressure },
+                hol: { gap: solvedHol.interfaces[i].gap_max_holgura, pressure: solvedHol.interfaces[i].pressure }
+            });
+        }
+    } else {
+        // Modo sin física: Simulamos la estructura de datos
+        const tempElements = cylindricalElements.map(el => ({
+            ...el,
+            D_i_temp: calculateExpandedDiameter(el.di, el.material),
+            D_e_temp: calculateExpandedDiameter(el.de, el.material)
+        }));
+
+        for (let i = 0; i < tempElements.length - 1; i++) {
+            const inner = tempElements[i];
+            const outer = tempElements[i+1];
+            reportData.push({
+                ref20: geom20[i],
+                nom: { gap: (outer.D_i_temp - inner.D_e_temp) / 2, pressure: 0 },
+                apr: { gap: ((outer.D_i_temp + outer.tol_di_minus) - (inner.D_e_temp + inner.tol_de_plus)) / 2, pressure: 0 },
+                hol: { gap: ((outer.D_i_temp + outer.tol_di_plus) - (inner.D_e_temp + inner.tol_de_minus)) / 2, pressure: 0 }
+            });
+        }
+    }
+
+    // --- 2. CONFIGURACIÓN DEL CANVAS ---
+    const exportCanvas = document.createElement('canvas');
+    const exCtx = exportCanvas.getContext('2d');
+    exportCanvas.width = 1200; 
+    exportCanvas.height = 950; // Un poco más de aire para la tabla
+
+    exCtx.fillStyle = '#ffffff'; 
+    exCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+    exCtx.fillStyle = '#2c3e50';
+    exCtx.font = 'bold 28px Arial';
+    exCtx.fillText(finalTitle.toUpperCase(), 40, 60);
+    exCtx.font = '18px Arial';
+    exCtx.fillText(`Fecha: ${new Date().toLocaleDateString()} | Temp: ${T_current}°C`, 40, 90);
+
+    if (typeof drawEquilibriumStamp === 'function') {
+        if (enableInterference) drawEquilibriumStamp(exCtx);
+        else drawNonEquilibriumStamp(exCtx);
+    }
+
+    if (typeof drawCleanDiagram === 'function') {
+        drawCleanDiagram(exCtx, { x: 50, y: 130, w: 500, h: 450 }, multtol);
+    }
+
+    // --- 3. DIBUJO DE REPORTES ---
+    drawFitAnalysisReport(exCtx, 600, 150, reportData, T_current);
+
+    // Llamada segura a la tabla (usando los elementos si existen, o null)
+    drawResultsTable(
+        exCtx, 
+        40, 
+        620, 
+        T_current, 
+        solvedNom ? solvedNom.elements : null, 
+        solvedApr ? solvedApr.elements : null, 
+        solvedHol ? solvedHol.elements : null
+    );
+
+    // Metadatos
+    if (typeof saveMetadataToPng === 'function') {
+        saveMetadataToPng(exportCanvas, exCtx, cylindricalElements, T_current, enableInterference, finalTitle);
+    }
+
+    // --- 4. DESCARGA ---
+    const link = document.createElement('a');
+    const fileName = finalTitle.replace(/[\s,.]+/g, '_').replace(/[^a-zA-Z0-9_áéíóúÁÉÍÓÚñÑ]/g, '');
+    link.download = `${fileName}.png`;
+    link.href = exportCanvas.toDataURL('image/png');
+    link.click();
+}
+        function drawEquilibriumStamp(ctx) {
+    ctx.save();
+    ctx.strokeStyle = '#27ae60'; // Verde esmeralda
+    ctx.lineWidth = 3;
+    
+    // Dibujar rectángulo redondeado
+    const x = 850, y = 30, w = 310, h = 65;
+    const r = 10;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.stroke();
+    
+    // Texto del sello
+    ctx.fillStyle = '#27ae60';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 20px Arial';
+    ctx.fillText("✅ EQUILIBRIO MECÁNICO", x + w/2, y + 30);
+    ctx.font = '11px Arial';
+    ctx.fillText("Las interferencias se han resuelto iterativamente.", x + w/2, y + 52);
+    ctx.restore();
+}
+         function drawNonEquilibriumStamp(ctx) {
+    ctx.save();
+    ctx.strokeStyle = '#ff8800';
+    ctx.lineWidth = 3;
+    
+    // Dibujar rectángulo redondeado
+    const x = 850, y = 30, w = 310, h = 65;
+    const r = 10;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.stroke();
+    
+    // Texto del sello
+    ctx.fillStyle = '#ff8800';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 20px Arial';
+    ctx.fillText("❌ EQUILIBRIO MECÁNICO", x + w/2, y + 30);
+    ctx.font = '11px Arial';
+    ctx.fillText("Las interferencias se muestran como gaps negativos.", x + w/2, y + 52);
+    ctx.restore();
+}
+        function saveMetadataToPng(canvas, ctx, elements, temp, interference, title) {
+    const configData = {
+        title: title,
+        elements: elements,
+        temp: temp,
+        interferenceActive: interference,
+        magic: "CYL_DATA_V2"
+    };
+    
+    const jsonString = JSON.stringify(configData);
+    const encoder = new TextEncoder();
+    const dataArray = encoder.encode(jsonString);
+    
+    // Header de 4 bytes (longitud) + los datos del JSON
+    const totalData = new Uint8Array(dataArray.length + 4);
+    const dataLen = dataArray.length;
+    totalData[0] = (dataLen >> 24) & 0xFF;
+    totalData[1] = (dataLen >> 16) & 0xFF;
+    totalData[2] = (dataLen >> 8) & 0xFF;
+    totalData[3] = dataLen & 0xFF;
+    totalData.set(dataArray, 4);
+
+    const totalBytes = totalData.length;
+    // Ahora necesitamos 1 píxel por cada byte (mucho más seguro)
+    const rowsNeeded = Math.ceil(totalBytes / canvas.width);
+
+    for (let i = 0; i < rowsNeeded; i++) {
+        const y = canvas.height - 1 - i;
+        const rowImageData = ctx.createImageData(canvas.width, 1);
+        
+        for (let p = 0; p < canvas.width; p++) {
+            const byteIdx = (i * canvas.width) + p;
+            const pixelIdx = p * 4;
+
+            if (byteIdx < totalBytes) {
+                rowImageData.data[pixelIdx] = totalData[byteIdx]; // Dato en el Rojo
+                rowImageData.data[pixelIdx + 1] = 0;             // Verde neutro
+                rowImageData.data[pixelIdx + 2] = 0;             // Azul neutro
+                rowImageData.data[pixelIdx + 3] = 255;           // Alpha OPACO (Crítico)
+            } else {
+                // Relleno para el resto de la fila
+                rowImageData.data[pixelIdx + 3] = 0; 
+            }
+        }
+        ctx.putImageData(rowImageData, 0, y);
+    }
+}
+// Función auxiliar para dibujar el diagrama en el reporte
+function drawCleanDiagram(ctx, area, multtol) {
+    // Dibujar marco del área
+    ctx.strokeStyle = '#bdc3c7';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(area.x, area.y, area.w, area.h);
+
+    const elements = cylindricalElements;
+    if (elements.length === 0) return;
+
+    // 1. Calcular Escalas para el cuadro estático
+    const maxR = Math.max(...elements.map(e => calculateExpandedDiameter(e.de, e.material)/2));
+    const baseScale = (area.h * 0.8) / maxR;
+    const scaleFactor = baseScale; 
+
+    // Centro del dibujo en el área
+    const centerX = area.x + area.w / 2;
+    const bottomY = area.y + area.h - 30; 
+
+    // Título y Escala
+    ctx.fillStyle = '#7f8c8d';
+    ctx.font = '12px Arial';
+    ctx.textAlign = 'right';
+    ctx.fillText(`Escala Tolerancias: x${multtol}`, area.x + area.w - 10, area.y + 20);
+    
+    ctx.textAlign = 'left';
+    ctx.fillText("VISTA RESUMEN", area.x + 10, area.y + 20);
+
+    // Eje Y
+    ctx.beginPath();
+    ctx.strokeStyle = '#333';
+    ctx.moveTo(area.x + 30, bottomY);
+    ctx.lineTo(area.x + 30, area.y + 40);
+    ctx.stroke();
+
+    elements.forEach((element, index) => {
+        const R_i_nom = calculateExpandedDiameter(element.di, element.material) / 2;
+        const R_e_nom = calculateExpandedDiameter(element.de, element.material) / 2;
+
+        const R_i_px = R_i_nom * scaleFactor;
+        const R_e_px = R_e_nom * scaleFactor;
+
+        const y_i = bottomY - R_i_px;
+        const y_e = bottomY - R_e_px;
+
+        const lineWidth = area.w * 0.6;
+        const xStart = centerX - lineWidth / 2;
+        const xEnd = centerX + lineWidth / 2;
+
+        // --- DIBUJAR NIVELES ---
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = element.color;
+        
+        ctx.beginPath();
+        ctx.setLineDash([]); 
+        ctx.moveTo(xStart, y_i);
+        ctx.lineTo(xEnd, y_i);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(xStart, y_e);
+        ctx.lineTo(xEnd, y_e);
+        ctx.stroke();
+
+        ctx.fillStyle = element.color;
+        ctx.font = 'bold 12px Arial';
+        ctx.fillText(`${index+1}`, xStart - 20, y_e + (y_i - y_e)/2 + 4);
+
+        // --- DIBUJAR TOLERANCIAS CORREGIDAS ---
+        
+        // INTERIOR (Di)
+        const val_i_plus = element.tol_di_plus;
+        const val_i_minus = element.tol_di_minus;
+        
+        // Calculamos longitud absoluta para el dibujo
+        const px_i_plus = Math.abs(val_i_plus / 2) * multtol * scaleFactor;
+        const px_i_minus = Math.abs(val_i_minus / 2) * multtol * scaleFactor;
+        
+        // La dirección depende del signo real: positivo sube (-1), negativo baja (1)
+        const dir_i_plus = val_i_plus >= 0 ? -1 : 1;
+        const dir_i_minus = val_i_minus >= 0 ? -1 : 1;
+
+        drawReportTolBar(ctx, centerX - 40, y_i, px_i_plus, element.color, dir_i_plus);
+        drawReportTolBar(ctx, centerX - 40, y_i, px_i_minus, element.color, dir_i_minus);
+
+        // EXTERIOR (De)
+        const val_e_plus = element.tol_de_plus;
+        const val_e_minus = element.tol_de_minus;
+
+        const px_e_plus = Math.abs(val_e_plus / 2) * multtol * scaleFactor;
+        const px_e_minus = Math.abs(val_e_minus / 2) * multtol * scaleFactor;
+
+        const dir_e_plus = val_e_plus >= 0 ? -1 : 1;
+        const dir_e_minus = val_e_minus >= 0 ? -1 : 1;
+
+        drawReportTolBar(ctx, centerX + 40, y_e, px_e_plus, element.color, dir_e_plus);
+        drawReportTolBar(ctx, centerX + 40, y_e, px_e_minus, element.color, dir_e_minus);
+    });
+}
+// Helper para dibujar la barra T en el reporte
+function drawReportTolBar(ctx, x, yBase, lengthPx, color, dir) {
+    if(lengthPx < 1) return; // No dibujar si es muy pequeño
+    const yEnd = yBase + (lengthPx * dir);
+    const capSize = 10;
+
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.moveTo(x, yBase);
+    ctx.lineTo(x, yEnd);
+    ctx.moveTo(x - capSize/2, yEnd);
+    ctx.lineTo(x + capSize/2, yEnd);
+    ctx.stroke();
+}
+// Función para el análisis comparativo (Nominal, Apriete, Holgura)
+function drawFitAnalysisReport(ctx, x, y, reportData, T_current) {
+    ctx.fillStyle = '#2c3e50';
+    ctx.font = 'bold 20px Arial';
+    ctx.fillText("ANÁLISIS DE INTERFACES (Medidas radiales)", x, y);
+    
+    // --- CABECERAS ---
+    const col1X = x + 20;  // Etiquetas
+    const col2X = x + 180; // Columna 20ºC
+    const col3X = x + 350; // Columna T Actual
+    
+    ctx.fillStyle = '#7f8c8d';
+    ctx.font = 'bold 12px Arial';
+    ctx.fillText("CONDICIÓN", col1X, y + 30);
+    ctx.fillText("GAP @ 20°C (Ref)", col2X, y + 30);
+    ctx.fillText(`ESTADO @ ${T_current}°C`, col3X, y + 30);
+    
+    // Línea separadora
+    ctx.beginPath();
+    ctx.strokeStyle = '#bdc3c7';
+    ctx.lineWidth = 1;
+    ctx.moveTo(x, y + 38);
+    ctx.lineTo(x + 520, y + 38);
+    ctx.stroke();
+
+    let currentY = y + 65;
+
+    // Helper para formatear números
+    const fmt = (n) => (n !== undefined && n !== null) ? n.toFixed(4) : "0.0000";
+
+    reportData.forEach((data, index) => {
+        // Título de la interfaz
+        ctx.fillStyle = '#34495e';
+        ctx.font = 'bold 15px Arial';
+        ctx.fillText(`Interfaz C${index + 1} - C${index + 2}`, x, currentY);
+        currentY += 25;
+
+        // Función interna para pintar una fila
+        const drawRow = (label, val20, valObj) => {
+            ctx.fillStyle = '#2c3e50';
+            ctx.font = '14px Arial';
+            ctx.fillText(label, col1X, currentY);
+            
+            // Valor a 20ºC (Siempre es geométrico)
+            ctx.fillStyle = val20 < 0 ? '#c0392b' : '#2c3e50';
+            ctx.fillText(`${fmt(val20)} mm`, col2X, currentY);
+
+            // Valor a T Actual (Puede ser Presión o Gap)
+            // Lógica: Si hay presión significativa (> 0.01 MPa), mostramos presión en VERDE.
+            // Si no, mostramos el Gap geométrico (Rojo si es < 0, Negro si es > 0).
+            if (valObj.pressure > 0.01) {
+                ctx.fillStyle = '#27ae60'; // Verde
+                ctx.font = 'bold 14px Arial';
+                ctx.fillText(`P: ${valObj.pressure.toFixed(2)} MPa`, col3X, currentY);
+            } else {
+                ctx.fillStyle = valObj.gap < 0 ? '#c0392b' : '#2c3e50'; // Rojo si colisión
+                ctx.font = '14px Arial';
+                ctx.fillText(`${fmt(valObj.gap)} mm`, col3X, currentY);
+            }
+            
+            currentY += 22; // Salto de línea
+        };
+
+        drawRow("Nominal:", data.ref20.nom, data.nom);
+        drawRow("Min Holgura:", data.ref20.apr, data.apr); // Etiqueta más clara que "Min Holgura"
+        drawRow("Max Holgura:", data.ref20.hol, data.hol);
+
+        currentY += 15; // Espacio entre bloques de interfaz
+    });
+}
+// Función para dibujar la tabla de datos técnicos
+function drawResultsTable(ctx, x, y, T_actual, elementsNom, elementsApr, elementsHol) {
+    const hasScenarios = elementsApr && elementsHol;
+    const targetElements = elementsNom || cylindricalElements;
+    const footerText = hasScenarios ? "* Los valores en azul indican la influencia de la deformación mecánica en el diámetro o en su rango." : "";
+
+    const headers = [
+        "Cil.", "Material", "Di (20ºC)", "De (20ºC)", `Di (${T_actual}ºC) [Rango]`, `De (${T_actual}ºC) [Rango]`
+    ];
+    
+    const colWidths = [45, 120, 165, 165, 275, 275]; 
+    const totalWidth = colWidths.reduce((a, b) => a + b, 0);
+
+    // --- Cabecera ---
+    ctx.fillStyle = '#ecf0f1';
+    ctx.fillRect(x, y, totalWidth, 35);
+    ctx.fillStyle = '#2c3e50';
+    ctx.font = 'bold 12px Arial';
+    
+    let currentX = x;
+    headers.forEach((h, i) => {
+        ctx.fillText(h, currentX + 10, y + 22);
+        currentX += colWidths[i];
+    });
+
+    const fmt = (n) => n.toFixed(3);
+
+    // --- Filas ---
+    targetElements.forEach((el, i) => {
+        const rowY = y + 35 + (i * 30);
+        if (i % 2 === 0) { ctx.fillStyle = '#f9f9f9'; ctx.fillRect(x, rowY, totalWidth, 30); }
+
+        // 1. Cálculos Térmicos Puros (Referencia para detectar cambios)
+        const Di_T_nom = calculateExpandedDiameter(el.di, el.material);
+        const De_T_nom = calculateExpandedDiameter(el.de, el.material);
+        const Di_T_min = calculateExpandedDiameter(el.di + el.tol_di_minus, el.material);
+        const Di_T_max = calculateExpandedDiameter(el.di + el.tol_di_plus, el.material);
+        const De_T_min = calculateExpandedDiameter(el.de + el.tol_de_minus, el.material);
+        const De_T_max = calculateExpandedDiameter(el.de + el.tol_de_plus, el.material);
+
+        let Di_nom, De_nom, Di_Rmin, Di_Rmax, De_Rmin, De_Rmax;
+
+        if (hasScenarios) {
+            Di_nom = el.D_i_final;
+            De_nom = el.D_e_final;
+            Di_Rmin = elementsApr[i].D_i_final;
+            Di_Rmax = elementsHol[i].D_i_final;
+            De_Rmin = elementsHol[i].D_e_final;
+            De_Rmax = elementsApr[i].De_final || elementsApr[i].D_e_final; // Consistencia de nombres
+        } else {
+            Di_nom = Di_T_nom; De_nom = De_T_nom;
+            Di_Rmin = Di_T_min; Di_Rmax = Di_T_max;
+            De_Rmin = De_T_min; De_Rmax = De_T_max;
+        }
+
+        // --- Dibujo de celdas ---
+        let tx = x;
+        const rowData = [
+            `#${i + 1}`, el.material,
+            `${fmt(el.di)} [${fmt(el.tol_di_minus)}/${fmt(el.tol_di_plus)}]`,
+            `${fmt(el.de)} [${fmt(el.tol_de_minus)}/${fmt(el.tol_de_plus)}]`
+        ];
+
+        // Dibujar primeras 4 columnas (Estáticas)
+        rowData.forEach((text, idx) => {
+            ctx.fillStyle = '#333';
+            ctx.font = '12px Arial';
+            ctx.fillText(text, tx + 10, rowY + 20);
+            tx += colWidths[idx];
+        });
+
+        // --- COLUMNA 5 (Di) y COLUMNA 6 (De) con pintado selectivo ---
+        const drawResultCell = (baseX, nominal, currentMin, currentMax, refNom, refMin, refMax, width) => {
+            const nomStr = fmt(nominal);
+            const rangeStr = ` [${fmt(currentMin - nominal)}/${fmt(currentMax - nominal)}]`;
+            
+            // Comprobar si el nominal cambió
+            const nomChanged = hasScenarios && Math.abs(nominal - refNom) > 0.0001;
+            // Comprobar si el rango (tolerancia efectiva) cambió respecto a la térmica
+            const rangeChanged = hasScenarios && (
+                Math.abs((currentMin - nominal) - (refMin - refNom)) > 0.0001 || 
+                Math.abs((currentMax - nominal) - (refMax - refNom)) > 0.0001
+            );
+
+            // Dibujar Nominal
+            ctx.font = nomChanged ? 'bold 12px Arial' : '12px Arial';
+            ctx.fillStyle = nomChanged ? '#2980b9' : '#333';
+            ctx.fillText(nomStr, baseX + 10, rowY + 20);
+            
+            // Dibujar Rango (Bracket)
+            const nomWidth = ctx.measureText(nomStr).width;
+            ctx.font = rangeChanged ? 'bold 12px Arial' : '12px Arial';
+            ctx.fillStyle = rangeChanged ? '#2980b9' : '#333';
+            ctx.fillText(rangeStr, baseX + 10 + nomWidth, rowY + 20);
+        };
+
+        // Ejecutar dibujo para Di
+        drawResultCell(tx, Di_nom, Di_Rmin, Di_Rmax, Di_T_nom, Di_T_min, Di_T_max, colWidths[4]);
+        tx += colWidths[4];
+        
+        // Ejecutar dibujo para De
+        drawResultCell(tx, De_nom, De_Rmin, De_Rmax, De_T_nom, De_T_min, De_T_max, colWidths[5]);
+    });
+
+    // --- Pie de página ---
+    if (footerText) {
+        const tableBottomY = y + 35 + (targetElements.length * 30);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#2980b9';
+        ctx.font = 'italic 11px Arial';
+        ctx.fillText(footerText, x + totalWidth, tableBottomY + 20);
+        ctx.textAlign = 'left';
+    }
+}
+        function importConfigFromImage(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    event.target.value = ''; 
+
+    const img = new Image();
+    img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+
+        // 1. Leer los primeros 4 píxeles de la última fila para obtener la longitud
+        // Solo miramos el canal Rojo (índices 0, 4, 8, 12...)
+        const headerData = ctx.getImageData(0, canvas.height - 1, 4, 1).data;
+        const dataLen = (headerData[0] << 24) | (headerData[4] << 16) | (headerData[8] << 8) | headerData[12];
+
+        if (dataLen <= 0 || dataLen > 2000000) {
+            alert("❌ No se encontraron metadatos válidos en esta imagen.");
+            return;
+        }
+
+        // 2. Extraer bytes del canal Rojo
+        const totalBytesToRead = dataLen + 4;
+        const rowsToRead = Math.ceil(totalBytesToRead / canvas.width);
+        const allBytes = new Uint8Array(totalBytesToRead);
+
+        let bytesRead = 0;
+        for (let i = 0; i < rowsToRead; i++) {
+            const y = canvas.height - 1 - i;
+            const rowData = ctx.getImageData(0, y, canvas.width, 1).data;
+            
+            for (let p = 0; p < canvas.width; p++) {
+                if (bytesRead < totalBytesToRead) {
+                    allBytes[bytesRead] = rowData[p * 4]; // Solo leemos el canal Rojo
+                    bytesRead++;
+                }
+            }
+        }
+
+        // 3. Decodificar
+        try {
+            const jsonBytes = allBytes.slice(4);
+            const decodedString = new TextDecoder().decode(jsonBytes);
+            const config = JSON.parse(decodedString);
+
+            if (config.magic === "CYL_DATA_V2") {
+                cylindricalElements = config.elements;
+                document.getElementById('current_temp').value = config.temp;
+                if (config.title) document.getElementById('report_title').value = config.title;
+                if (config.interferenceActive !== undefined) {
+                    document.getElementById('enable_interference').checked = config.interferenceActive;
+                }
+                
+                updateElementList();
+                drawVisualization();
+                alert(`✅ Informe "${config.title || 'Sin título'}" cargado.`);
+            }
+        } catch (e) {
+            alert("❌ Error crítico: Los datos están corruptos. Asegúrate de no haber redimensionado la imagen.");
+            console.error("Error de parseo:", e);
+        }
+    };
+    img.src = URL.createObjectURL(file);
+}
+        function formatNumber5(x) {
+    // Redondea a 5 decimales y elimina ceros innecesarios
+    return parseFloat(x.toFixed(5)).toString();
+}
+
+window.onload = () => {
+    document.getElementById('temp_slider').addEventListener('input', (e) => {
+        document.getElementById('current_temp').value = e.target.value;
+        drawVisualization();
+    });
+    document.getElementById('current_temp').addEventListener('input', (e) => {
+        document.getElementById('temp_slider').value = e.target.value;
+        drawVisualization();
+    });
+    document.getElementById('multtol').addEventListener('input', (e) => {
+                drawVisualization();
+    });
+     setViewMode('resumen');
+    updateMaterialProperties(); // Inicializar al cargar
+}
+    </script>
+</body>
+</html>
